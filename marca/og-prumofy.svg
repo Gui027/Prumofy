@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Prumofy</title>
+  <desc id="desc">Veja o lucro de cada campanha depois das taxas e dos impostos</desc>
+  <style>@font-face{font-family:Onest;src:url('../public/onest.woff2')}text{font-family:Onest,Arial,sans-serif}</style>
+  <rect width="1200" height="630" fill="#09070d"/>
+  <g transform="translate(56 46) scale(1.35)">
+    <path fill="#ffffff" fill-rule="evenodd" d="M8 6A2 2 0 0 1 10 4L26.5 4L26.5 11L18 19.5L29 42L40 19.5L31.5 11L31.5 4L35 4A21 21 0 0 1 56 25A21 21 0 0 1 35 46L29 46L29 58A2 2 0 0 1 27 60L10 60A2 2 0 0 1 8 58Z"/>
+    <path fill="#bc78fa" d="M29 12.5L22.6 19.6L29 34.2L35.4 19.6Z"/>
+  </g>
+  <text x="146" y="108" fill="#ffffff" font-size="51" font-weight="700">prumofy</text>
+  <text x="61" y="370" fill="#f8f5fb" font-size="82" font-weight="700">
+    <tspan x="61" dy="0">Veja o lucro de cada</tspan>
+    <tspan x="61" dy="90">campanha depois das</tspan>
+    <tspan x="61" dy="90">taxas e dos impostos</tspan>
+  </text>
+  <path d="M1060 0V387" stroke="#766a82" stroke-width="4"/>
+  <path d="M1060 387L1115 447L1060 572L1005 447Z" fill="#bc78fa"/>
+</svg>

@@ -62,7 +62,7 @@
   const mostrar = id => {
     const modelo = document.getElementById(id);
     tela.replaceChildren(modelo.content.cloneNode(true));
-    document.title = modelo.dataset.titulo + ' | Prumo';
+    document.title = modelo.dataset.titulo + ' | Prumofy';
     const h1 = $('h1'), fio = document.createElement('span');
     fio.className = 'hang' + (primeira ? ' entra' : ''); fio.setAttribute('aria-hidden', 'true'); fio.innerHTML = FIO;
     h1.append(fio);

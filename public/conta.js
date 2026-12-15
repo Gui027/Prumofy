@@ -1,6 +1,6 @@
 // Área da conta: aba "Minha conta" e primeira entrada. O app.js chama prumoConta() e desenha o que vier daqui.
 window.prumoConta = ({ $, S, api, esc, toast, leave }) => {
-const steps = [['Conecte a Cakto', 'Crie uma chave de API e cole no Prumo. As vendas dos últimos 60 dias entram na primeira busca.'],
+const steps = [['Conecte a Cakto', 'Crie uma chave de API e cole no Prumofy. As vendas dos últimos 60 dias entram na primeira busca.'],
   ['Conecte a Meta', 'Cole o token de acesso e escolha as contas de anúncios.'], ['Confira as UTMs', 'São elas que ligam cada venda à sua campanha.']];
 const empty = () => `<section class="card vazio"><h2>Falta conectar a Cakto e a Meta</h2><p class="note">Com as duas conectadas, o lucro de cada campanha aparece aqui.</p>
   <ol>${steps.map(([t, d]) => `<li><h3>${t}</h3><p class="note">${d}</p></li>`).join('')}</ol><div><button class="btn pri" data-tab="conn">Abrir Conexões</button></div></section>`;
@@ -11,7 +11,7 @@ const view = () => { const a = S.cfg.account; return `<section class="card"><div
   <section class="card"><div class="head"><h2>Mudar senha</h2></div><form data-conta="password" class="g2" novalidate>${user()}<label>Senha atual<input name="current" type="password" autocomplete="current-password"></label>
   <label>Senha nova<input name="password" type="password" autocomplete="new-password" aria-describedby="sajuda"></label><p class="note" id="sajuda">Use de 10 a 200 caracteres. Ao salvar, as outras sessões são encerradas: quem estiver em outro aparelho ou navegador terá de entrar de novo. Esta continua aberta.</p>
   <label class="ver"><input type="checkbox" data-ver>Mostrar senhas</label>${err}<button class="btn pri">Mudar senha</button></form></section>
-  ${a.admin === true ? '<section class="card item sair"><div><h2>Administração</h2><p class="note">Resultados de todas as contas do Prumo.</p></div><a class="btn" href="/admin">Abrir administração</a></section>' : ''}
+  ${a.admin === true ? '<section class="card item sair"><div><h2>Administração</h2><p class="note">Resultados de todas as contas do Prumofy.</p></div><a class="btn" href="/admin">Abrir administração</a></section>' : ''}
   <section class="card item sair"><div><h2>Sair</h2><p class="note">Encerra a sessão neste navegador.</p></div><button class="btn" data-sair>Sair</button></section>
   <section class="card perigo" aria-labelledby="hexcluir"><h2 id="hexcluir">Excluir conta</h2><p class="note">Apaga seu cadastro e todos os dados do painel. Não pode ser desfeito.</p>
   <ul><li><b>O que é apagado:</b> nome, e-mail, senha e sessões; as chaves da Cakto e da Meta; vendas, gastos, despesas, regras e histórico.</li>

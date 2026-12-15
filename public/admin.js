@@ -157,7 +157,7 @@ function pintaRanking() {
 function desenhaLista() {
   const t = V.totals || {}, falhas = V.clients.filter(c => c.error).length;
   const cab = `<div class="cab lst"><div><h1 tabindex="-1">Clientes</h1><p class="note">${texto(...V.chave.split('|'))}${V.updated_at ? `. Calculado em ${when(V.updated_at)}` : ''}</p></div>${periodos()}</div>`;
-  if (!V.clients.length) { main().innerHTML = cab + estado('Nenhum cliente ainda', 'Quando alguém criar uma conta no Prumo, ela aparece aqui com faturamento, investimento e ROI.'); avisa('Nenhum cliente ainda'); return; }
+  if (!V.clients.length) { main().innerHTML = cab + estado('Nenhum cliente ainda', 'Quando alguém criar uma conta no Prumofy, ela aparece aqui com faturamento, investimento e ROI.'); avisa('Nenhum cliente ainda'); return; }
   if (S.sort === 'new_offers' && !temNovas()) { S.sort = 'roi'; S.dir = -1; }
   const op = [...colunas().flatMap(([k, n]) => [[k + ':-1', n + (k === 'roi' ? ', maior primeiro (ranking)' : ', maior primeiro')], [k + ':1', n + ', menor primeiro']]), ['name:1', 'Nome, de A a Z'], ['name:-1', 'Nome, de Z a A']];
   const th = (k, n, c = '') => `<th role="columnheader" scope="col" class="${c}" data-col="${k}"><button type="button" data-sort="${k}">${n}<span class="seta" aria-hidden="true"></span></button></th>`;
@@ -220,7 +220,7 @@ function desenhaCliente() {
 /* ---------- carregar ---------- */
 async function carrega({ foco, forcar } = {}) {
   const eu = ++vez, [a, b] = intervalo(), q = `from=${a}&to=${b}`, id = S.client;
-  const titulo = t => { document.title = t + ' | Administração do Prumo'; };
+  const titulo = t => { document.title = t + ' | Administração do Prumofy'; };
   const focaTitulo = () => $('h1')?.focus({ preventScroll: true });
   const moldura = (t, corpo) => { main().innerHTML = `${id ? `<a class="volta" href="${esc(endereco({ client: '' }))}">Todos os clientes</a>` : ''}<div class="cab"><div><h1 tabindex="-1">${t}</h1><p class="note">${texto(a, b)}</p></div>${periodos()}</div>${corpo}`; };
   // Redesenhar apaga o elemento com foco: devolve ao equivalente, se existir.

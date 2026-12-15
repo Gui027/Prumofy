@@ -1,4 +1,4 @@
-# Prumo
+# Prumofy
 
 Mostra o lucro e o ROI reais das suas campanhas, juntando as vendas da Cakto com os gastos da Meta, e pausa campanhas.
 
@@ -41,7 +41,7 @@ O certificado HTTPS é criado sozinho. Hospedagem que apaga arquivos a cada publ
 
 1. No painel da Cakto, abra **Integrações > Cakto API > Criar Chave de API**.
 2. Marque os escopos `orders`, `products` e `webhooks`. O `client_secret` aparece só uma vez.
-3. No Prumo, abra **Conexões**, cole as duas chaves e salve.
+3. No Prumofy, abra **Conexões**, cole as duas chaves e salve.
 4. Clique em **Criar webhook na Cakto**. Se criar um produto novo depois, inclua-o no webhook pelo painel da Cakto. Mesmo sem isso, a venda entra na conferência de 10 em 10 minutos.
 
 ## Conectar a Meta

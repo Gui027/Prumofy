@@ -14,7 +14,7 @@ const env = process.env, LOCAL = !!env.LOCAL, DEMO = !!env.DEMO, TEST = env.DEFA
 const MULTI = !LOCAL && !DEMO; // várias contas, com login
 const PORT = Number(env.PORT || 3000), PUBLIC = (env.PUBLIC_URL || '').trim().replace(/\/+$/, ''), HTTPS = /^https:\/\//.test(PUBLIC);
 const DATA = env.DATA_DIR || './data', OLD = join(DATA, 'prumo.db');
-const die = m => { console.error('O Prumo não iniciou. ' + m); process.exit(1); };
+const die = m => { console.error('O Prumofy não iniciou. ' + m); process.exit(1); };
 const oldDb = () => existsSync(OLD) && statSync(OLD).size > 0;
 
 // ---------- partida ----------
@@ -409,7 +409,7 @@ const LEGAL = { '/termos': 'termos.html', '/privacidade': 'privacidade.html' };
 const legalPages = legalReady() ? LEGAL : { '/termos': 'legal-pendente.html', '/privacidade': 'legal-pendente.html' };
 const PAGES = MULTI ? { '/': 'landing.html', ...legalPages, ...Object.fromEntries(AUTH.map(p => [p, 'auth.html'])), '/app': 'index.html', '/admin': 'admin.html' }
   : { '/': 'index.html', '/index.html': 'index.html', '/app': 'index.html', ...LEGAL };
-const NOT_FOUND = '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><title>Página não encontrada | Prumo</title><h1>Página não encontrada</h1><p><a href="/">Ir para o início</a></p></html>';
+const NOT_FOUND = '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><title>Página não encontrada | Prumofy</title><h1>Página não encontrada</h1><p><a href="/">Ir para o início</a></p></html>';
 
 // Arquivo, versões comprimidas e ETag ficam em memória até o arquivo mudar no disco.
 const files = new Map(), brotli = promisify(brotliCompress), gz = promisify(gzip);
@@ -536,8 +536,8 @@ export const server = createServer((req, res) => {
 });
 server.requestTimeout = MIN;
 server.keepAliveTimeout = 65e3; // maior que os 60 s do nginx, para nunca fechar uma conexão que ele vai reaproveitar
-server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `A porta ${PORT} já está em uso. O Prumo já está aberto em outra janela?` : e.message); process.exit(1); });
+server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `A porta ${PORT} já está em uso. O Prumofy já está aberto em outra janela?` : e.message); process.exit(1); });
 server.listen(PORT, LOCAL ? '127.0.0.1' : undefined, () => {
-  console.log(`Prumo em http://localhost:${server.address().port}`);
+  console.log(`Prumofy em http://localhost:${server.address().port}`);
   if (!DEMO) { setInterval(runCycle, MIN); setTimeout(runCycle, 2000); }
 });
