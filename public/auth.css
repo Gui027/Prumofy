@@ -1,0 +1,96 @@
+/* Telas de conta. Independente de app.css; os tokens são os mesmos de landing.css. */
+@font-face{font-family:Onest;src:url(/onest.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;
+  --bg:#09070d;--card:#131019;--up:#1f1a29;--ink:#f6f3fa;--mute:#a298b2;--line:#272133;
+  --gain-t:#d3a0ff;--loss-t:#ff8d68;--acc:#c583ff;--acc-t:#1e0733;
+  --acc-h:#d3a0ff;--fio:#7a6f8c;--bob:#c583ff;
+  --m:clamp(20px,4.9vw,40px);--r-ctl:12px}
+:root[data-theme=light]{color-scheme:light;
+  --bg:#f4f1f8;--card:#fff;--up:#f2eef7;--ink:#1a1224;--mute:#665c74;--line:#e4ddec;
+  --gain-t:#7327bd;--loss-t:#b23a17;--acc:#7327bd;--acc-t:#fff;
+  --acc-h:#5f1da0;--fio:#85799a;--bob:#8a3fd6}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Onest,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,p{margin:0}button,input{font:inherit;color:inherit}svg{display:block}
+a{color:var(--gain-t);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--gain-t);outline-offset:3px}
+.vh{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- estrutura ---------- */
+.conta{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;min-height:100dvh;position:relative;overflow:hidden;overflow:clip}
+.logo{display:inline-flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-size:25px;font-weight:650;letter-spacing:-.045em;line-height:1;min-height:44px;border-radius:6px}
+.logo svg{width:34px;height:34px}.logo span{padding-bottom:3px}.logo .bob{fill:var(--bob)}
+.capa{color:#fff;background:radial-gradient(110% 110% at 80% 0,#8d35ee,transparent 65%),#2a1152;padding:40px 72px 64px max(40px,calc(50vw - 600px));display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:56px}
+.capa .logo{color:#fff}.capa .logo .bob{fill:#c583ff}.capa :focus-visible{outline-color:#fff}
+.capa p{font-size:clamp(36px,4.6vw,64px);line-height:1.02;letter-spacing:-.04em;font-weight:620;max-width:11ch;text-wrap:balance}
+.topo{display:none}
+.lado{display:grid;align-content:center;grid-template-columns:minmax(0,400px);padding:64px var(--m) 64px 72px}
+@media(min-width:1280px){.conta{grid-template-columns:calc(50% + 102px) 1fr}}
+
+/* ---------- textos ---------- */
+h1{position:relative;font-size:clamp(32px,3vw,40px);line-height:1.1;font-weight:620;letter-spacing:-.035em;text-wrap:balance}
+h1:focus{outline:0}
+.texto{color:var(--mute);margin-top:16px;text-wrap:balance}
+.tela>.b{margin-top:32px}
+.aviso{margin-top:24px;padding:12px 16px;font-size:15px;line-height:1.45;background:var(--card);border:1px solid var(--fio);border-radius:var(--r-ctl)}
+.depois{margin-top:20px;font-size:15px;color:var(--mute)}.depois a{display:inline-block;padding:10px 0}
+
+/* ---------- fio: a ponta para na linha de base do título ---------- */
+.hang{--a:1.5deg;position:absolute;left:-72px;bottom:.18em;height:100vh;width:0;z-index:1;pointer-events:none;transform-origin:0 0}
+.hang::before{content:"";position:absolute;left:-.75px;top:0;bottom:40px;width:1.5px;background:var(--fio)}
+.hang svg{position:absolute;left:-12px;bottom:0;width:24px;height:41px;fill:var(--bob)}
+.hang.entra{animation:aprumar 2.8s cubic-bezier(.37,0,.63,1) both}
+.hang.erro-fio{--a:.8deg;animation:aprumar 1.2s cubic-bezier(.37,0,.63,1) both}
+@keyframes aprumar{
+  0%{transform:rotate(var(--a))}20%{transform:rotate(calc(var(--a)*-.62))}
+  40%{transform:rotate(calc(var(--a)*.38))}60%{transform:rotate(calc(var(--a)*-.2))}
+  80%{transform:rotate(calc(var(--a)*.08))}100%{transform:none}}
+
+/* ---------- formulário ---------- */
+form{margin-top:32px;display:grid;gap:20px}
+.campo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.campo>*{grid-column:1/-1}
+.campo>label{grid-column:1;font-size:15px;line-height:1.45;font-weight:500;margin-bottom:8px}
+input:not([type=checkbox]){width:100%;height:52px;padding:0 16px;font-size:17px;background:var(--card);border:1px solid var(--fio);border-radius:var(--r-ctl);transition:border-color .15s}
+input:not([type=checkbox]):hover{border-color:var(--mute)}
+input:not([type=checkbox]):focus{border-color:var(--gain-t);outline:2px solid var(--gain-t);outline-offset:1px}
+input:not([type=checkbox])[aria-invalid=true]{border-color:var(--loss-t);box-shadow:inset 0 0 0 1px var(--loss-t)}
+input:-webkit-autofill{box-shadow:inset 0 0 0 99px var(--card)!important;-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
+.senha{position:relative}.senha input:not([type=checkbox]){padding-right:88px}
+input::-ms-reveal{display:none}
+.olho{position:absolute;right:4px;top:4px;height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--gain-t);font-size:14px;font-weight:550;cursor:pointer}
+.olho:hover{background:var(--up)}.olho:focus-visible{outline-offset:-2px}
+/* Vem depois da senha no código, para o Tab ir do e-mail direto à senha. */
+.campo>.esqueci{grid-area:1/2;font-size:15px;line-height:1.45;padding:11px 0;margin:-11px 0 -3px}
+.erro{margin-top:8px;font-size:15px;line-height:1.45;font-weight:500;color:var(--loss-t)}.erro:empty{display:none}
+.ajuda{margin-top:8px;font-size:14px;line-height:1.5;color:var(--mute)}
+.aceite{display:grid;grid-template-columns:20px 1fr;gap:12px;align-items:center;min-height:44px}
+.aceite input{width:20px;height:20px;margin:0;accent-color:var(--acc)}
+.aceite input[aria-invalid=true]{outline:2px solid var(--loss-t);outline-offset:2px;border-radius:3px}
+.aceite input:focus-visible{outline:2px solid var(--gain-t);outline-offset:3px}
+.aceite label{font-size:15px;line-height:1.45;padding:8px 0}
+.faixa{padding:12px 16px;font-size:15px;line-height:1.45;color:var(--loss-t);background:var(--card);border:1px solid var(--loss-t);border-radius:var(--r-ctl)}
+.faixa a{color:inherit;font-weight:600}
+
+/* ---------- botão ---------- */
+.b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:0 26px;border:0;border-radius:var(--r-ctl);background:var(--acc);color:var(--acc-t);font-size:17px;font-weight:600;text-decoration:none;cursor:pointer;transition:background-color .15s}
+.b:hover{background:var(--acc-h)}.b:active{background:var(--acc-h);transform:translateY(1px)}
+.b[aria-busy=true]{background:var(--acc);transform:none;cursor:progress}
+.mini{display:none;width:8px;height:22px;fill:currentColor;transform-origin:50% 0}
+.b.carrega .mini{display:block;animation:pendulo .9s ease-in-out infinite alternate}
+@keyframes pendulo{from{transform:rotate(14deg)}to{transform:rotate(-14deg)}}
+
+/* ---------- até 1023 a capa sai e o fio vai para a direita do título ---------- */
+@media(max-width:1023px){
+  .conta{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.capa{display:none}
+  .topo{display:flex;align-items:center;height:72px;padding:0 var(--m);position:relative;z-index:2}
+  .lado{align-content:start;justify-content:center;grid-template-columns:min(400px,100%);padding:64px var(--m)}
+  h1{padding-right:40px}.hang{left:calc(100% - 13px)}
+}
+@media(max-width:719px){.topo{height:64px}.lado{padding-top:40px}}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before{animation:none!important;transition:none!important}
+  .b.carrega .mini{display:none}
+}

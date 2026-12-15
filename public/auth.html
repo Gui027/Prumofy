@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sua conta | Prumo</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#09070d">
+<link rel="icon" href="/icon.svg">
+<!-- Antes do CSS e sem defer: aplica o tema e tira o token da URL logo de início. -->
+<script src="/auth.js"></script>
+<link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+<div class="conta">
+<header class="capa"><a class="logo" href="/" aria-label="Prumo, página inicial"><svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M8 6A2 2 0 0 1 10 4L26.5 4L26.5 11L18 19.5L29 42L40 19.5L31.5 11L31.5 4L35 4A21 21 0 0 1 56 25A21 21 0 0 1 35 46L29 46L29 58A2 2 0 0 1 27 60L10 60A2 2 0 0 1 8 58Z"/><path class="bob" d="M29 12.5L22.6 19.6L29 34.2L35.4 19.6Z"/></svg><span>prumo</span></a><p>O lucro de cada campanha, com todos os custos na conta.</p></header>
+<header class="topo"><a class="logo" href="/" aria-label="Prumo, página inicial"><svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M8 6A2 2 0 0 1 10 4L26.5 4L26.5 11L18 19.5L29 42L40 19.5L31.5 11L31.5 4L35 4A21 21 0 0 1 56 25A21 21 0 0 1 35 46L29 46L29 58A2 2 0 0 1 27 60L10 60A2 2 0 0 1 8 58Z"/><path class="bob" d="M29 12.5L22.6 19.6L29 34.2L35.4 19.6Z"/></svg><span>prumo</span></a></header>
+<main class="lado"><div class="tela" id="tela"><noscript><h1>Ative o JavaScript</h1><p class="texto">Para entrar ou criar sua conta, ative o JavaScript no navegador e recarregue a página.</p></noscript></div></main>
+</div>
+<p class="vh" id="status" role="status"></p>
+
+<template id="v-entrar" data-titulo="Entrar">
+<h1>Entrar no Prumo</h1>
+<p class="aviso" role="status" hidden></p>
+<form method="post" action="/entrar" novalidate data-api="login">
+<p class="faixa" role="alert" tabindex="-1" hidden></p>
+<div class="campo"><label for="email">E-mail ou usuário</label><input id="email" name="email" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="email-erro" required><p class="erro" id="email-erro"></p></div>
+<div class="campo"><label for="password">Senha</label><div class="senha"><input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="password-erro" required><button class="olho" type="button" aria-controls="password" aria-label="Mostrar senha">Mostrar</button></div><a class="esqueci" href="/recuperar-senha" data-se="reset">Esqueci minha senha</a><p class="erro" id="password-erro"></p></div>
+<button class="b" type="submit"><svg class="mini" viewBox="0 0 8 22" aria-hidden="true"><path d="M3.25 0h1.5v9h-1.5zM4 8L0 12.6L4 22L8 12.6Z"/></svg><span>Entrar</span></button>
+</form>
+<p class="depois" data-se="signup">Ainda não tem conta? <a href="/criar-conta">Criar conta</a></p>
+</template>
+
+<template id="v-criar" data-titulo="Criar conta">
+<h1>Criar conta</h1>
+<p class="texto">Depois do cadastro, você conecta a Cakto e a Meta.</p>
+<form method="post" action="/criar-conta" novalidate data-api="signup">
+<p class="faixa" role="alert" tabindex="-1" hidden></p>
+<div class="campo"><label for="name">Nome</label><input id="name" name="name" type="text" autocomplete="name" aria-describedby="name-erro" required><p class="erro" id="name-erro"></p></div>
+<div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="email-erro" required><p class="erro" id="email-erro"></p></div>
+<div class="campo"><label for="password">Senha</label><div class="senha"><input id="password" name="password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-describedby="password-erro password-ajuda" minlength="10" required><button class="olho" type="button" aria-controls="password" aria-label="Mostrar senha">Mostrar</button></div><p class="erro" id="password-erro"></p><p class="ajuda" id="password-ajuda">Use de 10 a 200 caracteres.</p></div>
+<div class="campo"><div class="aceite"><input id="accept" name="accept" type="checkbox" aria-describedby="accept-erro" required><label for="accept">Li e aceito os <a href="/termos" target="_blank">Termos de uso</a> e a <a href="/privacidade" target="_blank">Política de privacidade</a>.</label></div><p class="erro" id="accept-erro"></p></div>
+<button class="b" type="submit"><svg class="mini" viewBox="0 0 8 22" aria-hidden="true"><path d="M3.25 0h1.5v9h-1.5zM4 8L0 12.6L4 22L8 12.6Z"/></svg><span>Criar conta</span></button>
+</form>
+<p class="depois">Já tem conta? <a href="/entrar">Entrar</a></p>
+</template>
+
+<template id="v-fechado" data-titulo="Cadastros fechados">
+<h1>Cadastros fechados</h1>
+<p class="texto">O Prumo não está aceitando novas contas no momento. Se você já tem uma, entre normalmente.</p>
+<a class="b" href="/entrar">Entrar</a>
+</template>
+
+<template id="v-recuperar" data-titulo="Recuperar senha">
+<h1>Recuperar senha</h1>
+<p class="texto">Informe o e-mail da sua conta. Enviaremos um link para criar uma senha nova.</p>
+<form method="post" action="/recuperar-senha" novalidate data-api="password/forgot">
+<p class="faixa" role="alert" tabindex="-1" hidden></p>
+<div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="email-erro" required><p class="erro" id="email-erro"></p></div>
+<button class="b" type="submit"><svg class="mini" viewBox="0 0 8 22" aria-hidden="true"><path d="M3.25 0h1.5v9h-1.5zM4 8L0 12.6L4 22L8 12.6Z"/></svg><span>Enviar link</span></button>
+</form>
+<p class="depois"><a href="/entrar">Voltar para entrar</a></p>
+</template>
+
+<template id="v-enviado" data-titulo="Confira seu e-mail">
+<h1>Confira seu e-mail</h1>
+<p class="texto">Se houver uma conta com esse e-mail, você receberá um link. Ele vale por 30 minutos e só funciona uma vez.</p>
+<p class="texto">Não chegou? Veja a caixa de spam ou tente de novo.</p>
+<button class="b" type="button" data-ir="v-recuperar">Enviar de novo</button>
+<p class="depois"><a href="/entrar">Voltar para entrar</a></p>
+</template>
+
+<template id="v-indisponivel" data-titulo="Recuperação indisponível">
+<h1>Recuperação indisponível</h1>
+<p class="texto">O envio de e-mail não está funcionando no momento. Tente de novo mais tarde.</p>
+<a class="b" href="/entrar">Voltar para entrar</a>
+</template>
+
+<template id="v-redefinir" data-titulo="Criar senha nova">
+<h1>Criar senha nova</h1>
+<p class="texto">Ao salvar, sua conta será desconectada de todos os aparelhos.</p>
+<form method="post" action="/redefinir-senha" novalidate data-api="password/reset">
+<p class="faixa" role="alert" tabindex="-1" hidden></p>
+<input name="username" type="text" autocomplete="username" hidden>
+<div class="campo"><label for="password">Senha nova</label><div class="senha"><input id="password" name="password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-describedby="password-erro password-ajuda" minlength="10" required><button class="olho" type="button" aria-controls="password" aria-label="Mostrar senha">Mostrar</button></div><p class="erro" id="password-erro"></p><p class="ajuda" id="password-ajuda">Use de 10 a 200 caracteres.</p></div>
+<button class="b" type="submit"><svg class="mini" viewBox="0 0 8 22" aria-hidden="true"><path d="M3.25 0h1.5v9h-1.5zM4 8L0 12.6L4 22L8 12.6Z"/></svg><span>Salvar senha</span></button>
+</form>
+<p class="depois"><a href="/entrar">Voltar para entrar</a></p>
+</template>
+
+<template id="v-invalido" data-titulo="Link inválido">
+<h1>Este link não funciona mais</h1>
+<p class="texto">Ele pode ter vencido ou já ter sido usado. Peça outro para continuar.</p>
+<a class="b" href="/recuperar-senha">Pedir outro link</a>
+<p class="depois"><a href="/entrar">Voltar para entrar</a></p>
+</template>
+</body>
+</html>

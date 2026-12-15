@@ -1,0 +1,9 @@
+.env
+data
+test
+.git
+marca
+*.bat
+*.command
+ops
+.env.*

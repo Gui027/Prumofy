@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Página não encontrada | Prumo</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#09070d">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+/* Página autossuficiente: só usa a fonte e o ícone. Tokens do DESIGN, sem depender de outro CSS. */
+@font-face{font-family:Onest;src:url(/onest.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#09070d;--up:#1f1a29;--ink:#f6f3fa;--mute:#a298b2;--gain-t:#d3a0ff;--acc:#c583ff;--acc-t:#1e0733;--acc-h:#d3a0ff;--bob:#c583ff;--m:clamp(20px,4.9vw,40px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,p{margin:0}svg{display:block}
+:focus-visible{outline:2px solid var(--gain-t);outline-offset:3px}
+.w{width:min(1200px,100% - 2*var(--m));margin-inline:auto}
+header{display:flex;align-items:center;justify-content:space-between;height:72px}
+.logo{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-size:25px;font-weight:650;letter-spacing:-.045em;line-height:1;border-radius:4px}
+.logo svg{width:34px;height:34px}.logo span{padding-bottom:3px}.logo .bob{fill:var(--bob)}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:12px;background:var(--acc);color:var(--acc-t);font-weight:600;text-decoration:none;transition:background-color .15s}
+.b:hover{background:var(--acc-h)}.b:active{background:var(--acc-h);transform:translateY(1px)}
+.b.t{min-height:44px;padding:0 18px;background:none;color:var(--ink);font-size:15px;font-weight:500}.b.t:hover,.b.t:active{background:var(--up)}
+main{padding:clamp(56px,9vw,128px) 0 72px}
+main>*{max-width:680px}
+h1{font-size:clamp(32px,4.2vw,56px);font-weight:620;line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+p{margin:20px 0 32px;color:var(--mute);font-size:clamp(17px,1.4vw,20px);line-height:1.5;text-wrap:pretty}
+@media(max-width:719px){header{height:64px}main .b{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="w">
+<a class="logo" href="/" aria-label="Prumo, página inicial"><svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M8 6A2 2 0 0 1 10 4L26.5 4L26.5 11L18 19.5L29 42L40 19.5L31.5 11L31.5 4L35 4A21 21 0 0 1 56 25A21 21 0 0 1 35 46L29 46L29 58A2 2 0 0 1 27 60L10 60A2 2 0 0 1 8 58Z"/><path class="bob" d="M29 12.5L22.6 19.6L29 34.2L35.4 19.6Z"/></svg><span>prumo</span></a>
+<a class="b t" href="/entrar">Entrar</a>
+</header>
+<main class="w">
+<h1>Página não encontrada</h1>
+<p>O endereço pode estar errado ou a página pode ter saído do ar.</p>
+<a class="b" href="/">Voltar ao início</a>
+</main>
+</body>
+</html>

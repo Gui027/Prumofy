@@ -1,0 +1,13 @@
+{
+  "name": "prumo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lucro e ROI reais das suas campanhas: vendas da Cakto + gastos da Meta",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --max-old-space-size=256 --disable-warning=ExperimentalWarning --env-file-if-exists=.env server.js",
+    "demo": "DEMO=1 node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  }
+}

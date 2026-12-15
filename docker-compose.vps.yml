@@ -1,0 +1,24 @@
+# VPS compartilhada: sem Caddy, quem atende 80/443 é o nginx do servidor.
+# A porta 3040 só é acessível de dentro do próprio servidor.
+name: prumo
+services:
+  prumo:
+    build: .
+    image: prumo:prod
+    restart: unless-stopped
+    env_file: .env
+    ports: ["127.0.0.1:3040:3000"]
+    volumes: ["prumo_data:/app/data"]
+    mem_limit: 512m
+    cpus: 1
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+volumes:
+  prumo_data:

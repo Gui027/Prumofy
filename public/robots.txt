@@ -1,0 +1,11 @@
+User-agent: *
+# O $ e a ? evitam bloquear também /app.css, /app.js e /apple-touch-icon.png.
+Disallow: /app$
+Disallow: /app?
+Disallow: /app/
+Disallow: /api/
+Disallow: /webhooks/
+Disallow: /recuperar-senha
+Disallow: /redefinir-senha
+
+Sitemap: https://prumofy.shop/sitemap.xml

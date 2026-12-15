@@ -1,0 +1,11 @@
+.foot .adm{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:var(--mute);text-decoration:none}.foot .adm:hover{color:var(--ink);background:var(--up)}a.btn{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
+.mail{display:grid;gap:6px;font-size:13.5px;color:var(--mute);min-width:0}.mail b{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:550;color:var(--ink);overflow-wrap:anywhere;min-width:0}
+form[data-conta]>.erro,form[data-conta]>.note{grid-column:1/-1}.erro{color:var(--loss-t);font-size:14px}dialog .erro{margin:0;color:var(--loss-t)}input[aria-invalid]{border-color:var(--loss)}
+form[data-conta]>.btn{justify-self:start}.ver{display:flex;align-items:center;gap:10px;min-height:42px;cursor:pointer;color:var(--ink)}form[data-conta=password]>.ver{grid-column:1/-1}
+.item.sair{padding:18px 22px;border:1px solid var(--line)}.perigo{display:grid;gap:14px;border-color:color-mix(in srgb,var(--loss) 55%,var(--line));margin-top:16px}.perigo h2{color:var(--loss-t)}.perigo ul{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14px;max-width:78ch}.perigo b{font-weight:600}
+.vazio{display:grid;gap:8px;padding:clamp(22px,4vw,44px)}.vazio h2{font-size:22px;letter-spacing:-.02em}.vazio ol{list-style:none;padding:0;margin:20px 0 24px;counter-reset:p;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 28px}
+.vazio li{counter-increment:p;border-top:1px solid var(--line);padding-top:14px}.vazio li::before{content:counter(p);color:var(--gain-t);font-weight:600}.vazio li p{margin-top:4px}
+@media(max-width:760px){.vazio ol{grid-template-columns:1fr;gap:16px}.item.sair{padding:16px 18px}form[data-conta]>.btn{justify-self:stretch}
+/* Seis abas: cada uma fica com um sexto da largura, e o nome longo encurta para "Conta". */
+nav.seis button{flex:1 1 0;min-width:0;font-size:clamp(9px,2.75vw,11px);letter-spacing:-.02em}nav.seis .mn{display:none}nav.seis .ct{display:inline-block;text-transform:capitalize}}
+#dlg{overflow-wrap:anywhere}

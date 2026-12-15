@@ -1,0 +1,77 @@
+name: Testar e publicar em produção
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: prumofy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  deploy:
+    name: Publicar
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://prumofy.shop
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar acesso seguro ao servidor
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          test -n "$VPS_HOST"
+          test -n "$VPS_USER"
+          test -n "$VPS_SSH_KEY"
+          test -n "$VPS_KNOWN_HOSTS"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+
+      - name: Empacotar versão
+        run: |
+          tar \
+            --exclude=.git \
+            --exclude=.env \
+            --exclude=data \
+            --exclude=node_modules \
+            -czf "$RUNNER_TEMP/prumo-${GITHUB_SHA}.tgz" .
+
+      - name: Enviar e promover versão validada
+        run: |
+          ssh_args=(-i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          remote_archive="/tmp/prumo-${GITHUB_SHA}.tgz"
+          remote_scripts="/tmp/prumo-deploy-${GITHUB_SHA}"
+          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" "mkdir -p '$remote_scripts'"
+          scp "${ssh_args[@]}" "$RUNNER_TEMP/prumo-${GITHUB_SHA}.tgz" "$VPS_USER@$VPS_HOST:$remote_archive"
+          scp "${ssh_args[@]}" ops/stage-vps.sh ops/promote-vps.sh ops/deploy-vps.sh "$VPS_USER@$VPS_HOST:$remote_scripts/"
+          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" \
+            "chmod 700 '$remote_scripts/'*.sh && '$remote_scripts/deploy-vps.sh' '$remote_archive' '$remote_scripts'; status=\$?; rm -rf '$remote_scripts'; exit \$status"
+
+      - name: Confirmar domínio público
+        run: |
+          test "$(curl --fail --silent --show-error https://prumofy.shop/health)" = '{"ok":true}'

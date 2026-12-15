@@ -1,0 +1,17 @@
+services:
+  prumo:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes: ["prumo_data:/app/data"]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
+    depends_on: [prumo]
+volumes:
+  prumo_data:
+  caddy_data:
