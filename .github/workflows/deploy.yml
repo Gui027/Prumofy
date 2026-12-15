@@ -63,12 +63,32 @@ jobs:
 
       - name: Enviar e promover versão validada
         run: |
-          ssh_args=(-i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          retry() {
+            local attempt=1
+            until "$@"; do
+              if [ "$attempt" -ge 5 ]; then
+                echo "A conexão com o VPS falhou após $attempt tentativas." >&2
+                return 1
+              fi
+              echo "Conexão indisponível (tentativa $attempt/5); tentando novamente..." >&2
+              sleep $((attempt * 5))
+              attempt=$((attempt + 1))
+            done
+          }
+          ssh_args=(
+            -i ~/.ssh/deploy_key
+            -o BatchMode=yes
+            -o StrictHostKeyChecking=yes
+            -o ConnectTimeout=15
+            -o ConnectionAttempts=2
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=3
+          )
           remote_archive="/tmp/prumo-${GITHUB_SHA}.tgz"
           remote_scripts="/tmp/prumo-deploy-${GITHUB_SHA}"
-          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" "mkdir -p '$remote_scripts'"
-          scp "${ssh_args[@]}" "$RUNNER_TEMP/prumo-${GITHUB_SHA}.tgz" "$VPS_USER@$VPS_HOST:$remote_archive"
-          scp "${ssh_args[@]}" ops/stage-vps.sh ops/promote-vps.sh ops/deploy-vps.sh "$VPS_USER@$VPS_HOST:$remote_scripts/"
+          retry ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" "mkdir -p '$remote_scripts'"
+          retry scp "${ssh_args[@]}" "$RUNNER_TEMP/prumo-${GITHUB_SHA}.tgz" "$VPS_USER@$VPS_HOST:$remote_archive"
+          retry scp "${ssh_args[@]}" ops/stage-vps.sh ops/promote-vps.sh ops/deploy-vps.sh "$VPS_USER@$VPS_HOST:$remote_scripts/"
           ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" \
             "chmod 700 '$remote_scripts/'*.sh && '$remote_scripts/deploy-vps.sh' '$remote_archive' '$remote_scripts'; status=\$?; rm -rf '$remote_scripts'; exit \$status"
 
