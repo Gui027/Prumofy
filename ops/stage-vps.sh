@@ -43,8 +43,8 @@ set_env() {
   fi
 }
 set_env OWNER_LOGIN admin
-set_env SIGNUP_OPEN 0
-set_env LEGAL_READY 0
+set_env SIGNUP_OPEN 1
+set_env LEGAL_READY 1
 set_env TRUST_PROXY 1
 set_env DOMAIN prumofy.shop
 set_env PUBLIC_URL https://prumofy.shop
@@ -63,7 +63,7 @@ while [ "$i" -lt 40 ]; do
 done
 [ "$(docker exec "$stage_container" wget -qO- http://127.0.0.1:3000/health 2>/dev/null || true)" = '{"ok":true}' ]
 public=$(docker exec "$stage_container" wget -qO- http://127.0.0.1:3000/api/public)
-case "$public" in *'"signup_open":false'*) :;; *) echo 'cadastro inesperadamente aberto'; exit 1;; esac
+case "$public" in *'"signup_open":true'*) :;; *) echo 'cadastro não abriu na versão candidata'; exit 1;; esac
 login=$(docker exec "$stage_container" node --input-type=module -e \
   'const r=await fetch("http://127.0.0.1:3000/api/login",{method:"POST",headers:{"content-type":"application/json","x-prumo":"1"},body:JSON.stringify({email:process.env.OWNER_LOGIN,password:process.env.ADMIN_PASSWORD})}); console.log(await r.text())')
 case "$login" in *'"admin":true'*) :;; *) echo 'login administrativo falhou'; exit 1;; esac

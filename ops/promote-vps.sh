@@ -51,7 +51,7 @@ while [ "$i" -lt 40 ]; do
 done
 [ "$(wget -qO- http://127.0.0.1:3040/health 2>/dev/null || true)" = '{"ok":true}' ]
 public=$(wget -qO- http://127.0.0.1:3040/api/public)
-case "$public" in *'"signup_open":false'*) :;; *) echo 'cadastro inesperadamente aberto'; exit 1;; esac
+case "$public" in *'"signup_open":true'*) :;; *) echo 'cadastro não abriu em produção'; exit 1;; esac
 login=$(docker exec prumo-prumo-1 node --input-type=module -e \
   'const r=await fetch("http://127.0.0.1:3000/api/login",{method:"POST",headers:{"content-type":"application/json","x-prumo":"1"},body:JSON.stringify({email:process.env.OWNER_LOGIN,password:process.env.ADMIN_PASSWORD})}); console.log(await r.text())')
 case "$login" in *'"admin":true'*) :;; *) echo 'login administrativo falhou'; exit 1;; esac
@@ -70,4 +70,4 @@ docker volume rm "prumo_stage_$stamp" >/dev/null
 
 switched=0
 trap - EXIT INT TERM
-printf 'RESULT=online\nSTAMP=%s\nHEALTH=ok\nSIGNUP=closed\nLOGIN=admin-ok\n' "$stamp"
+printf 'RESULT=online\nSTAMP=%s\nHEALTH=ok\nSIGNUP=open\nLOGIN=admin-ok\n' "$stamp"
