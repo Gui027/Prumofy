@@ -24,6 +24,8 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 mkdir -p "$backup" "$release"
+# Os documentos informam retenção de até 14 dias para cópias de segurança.
+find /root/prumo-backups -mindepth 1 -maxdepth 1 -type d -mtime +13 -exec rm -rf -- {} +
 tar czf "$backup/code.tgz" -C /opt prumo
 docker image inspect prumo:prod >/dev/null
 docker tag prumo:prod "prumo:rollback-$stamp"
