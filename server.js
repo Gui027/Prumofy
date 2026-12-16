@@ -494,6 +494,13 @@ async function metaOAuth(req, res, u, who) {
     if (code.length > 2000) throw new UserError('Retorno inválido da Meta.');
     const exchanged = await meta.exchangeCode(code, metaRedirectUri());
     tokenDiagnostic = exchanged.tokenDiagnostic;
+    const scopes = tokenDiagnostic.scopes;
+    if (tokenDiagnostic.type === 'SYSTEM_USER' && scopes &&
+        !scopes.includes('ads_read') && !scopes.includes('ads_management') &&
+        !exchanged.grantedAccountIds.length) {
+      log(id, 'conexão Meta', new UserError(JSON.stringify({ token: tokenDiagnostic, error: 'missing_ads_permissions' })));
+      return redirect(res, '/app?meta=missing-ads-permissions');
+    }
     const ctx = { id, user, token, st: stateOf(id) };
     await inAccount(id, () => newMetaToken({ token: exchanged.access_token }, u.searchParams, ctx, exchanged.grantedAccountIds, exchanged.systemUserId));
     return redirect(res, '/app?meta=connected');

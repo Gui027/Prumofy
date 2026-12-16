@@ -35,11 +35,12 @@ const [cs, cu] = await listen(async (q, r) => {
     product: { id: 'p', name: 'Produto ' + who }, amount: amount[who], fees: 0, paymentMethod: 'pix', createdAt: at, paidAt: at, utm_campaign: CAMP }] : [] });
 });
 let rejectAssignedAccounts = false;
+let systemScopes = ['ads_read'];
 const [ms, mu] = await listen(async (q, r) => {
   const b = await body(q), u = new URL(q.url, 'http://x'), id = u.pathname.split('/')[2], who = (q.headers.authorization || '').slice(7);
   if (u.pathname.endsWith('/debug_token')) {
     const system = u.searchParams.get('input_token') === 'M-sistema';
-    return json(r, { data: { is_valid: true, type: system ? 'SYSTEM_USER' : 'USER', ...(system && { user_id: '9001', scopes: ['ads_read'] }) } });
+    return json(r, { data: { is_valid: true, type: system ? 'SYSTEM_USER' : 'USER', ...(system && { user_id: '9001', scopes: systemScopes }) } });
   }
   if (u.pathname.endsWith('/oauth/access_token')) {
     if (u.searchParams.get('client_id') !== 'app-123' || u.searchParams.get('client_secret') !== 'segredo-app') return json(r, { error: { message: 'app inválido' } }, 400);
@@ -237,6 +238,22 @@ test('retorno da Meta registra o erro do Graph sem guardar credenciais no log', 
     assert.doesNotMatch(entry, /M-sistema|codigo-sistema|segredo-app/);
   } finally {
     rejectAssignedAccounts = false;
+  }
+});
+
+test('token de sistema sem permissões de anúncios recebe aviso específico', async () => {
+  const account = await signup();
+  const start = await account.get('/auth/meta');
+  const state = new URL(start.headers.get('location')).searchParams.get('state');
+  const before = metaAuth.length;
+  systemScopes = [];
+  try {
+    const result = await account.get(`/auth/meta/callback?code=codigo-sistema&state=${state}`);
+    assert.equal(result.headers.get('location'), '/app?meta=missing-ads-permissions');
+    assert.equal(withTenant(account.id, () => get('meta_token')), '');
+    assert.ok(!metaAuth.slice(before).includes('M-sistema'));
+  } finally {
+    systemScopes = ['ads_read'];
   }
 });
 

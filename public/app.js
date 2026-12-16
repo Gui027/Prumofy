@@ -210,6 +210,7 @@ const showMetaAccounts = l => { const on = new Set(S.cfg.meta.accounts.map(a => 
 async function go() { const n = ++seq; try { if (!S.cfg) { S.cfg = await api('config'); if (location.hash === '#conta' && CONTA && S.cfg.account) { S.tab = 'conta'; history.replaceState(null, '', '/app'); } } if (n === seq) await (blank(S.cfg) && DATA.includes(S.tab) ? shell(CONTA.empty()) : VIEW[S.tab]());
     if (n === seq && metaReturn) { const result = metaReturn; metaReturn = null; history.replaceState(null, '', '/app');
       if (result === 'connected') { showMetaAccounts(await api('settings/meta', {})); toast('Facebook conectado. Agora escolha as contas de anúncios.'); }
+      else if (result === 'missing-ads-permissions') toast('A Meta não concedeu acesso aos anúncios. O administrador do Prumofy precisa revisar as permissões do app na Meta.');
       else toast(result === 'cancelled' ? 'A conexão com o Facebook foi cancelada.' : result === 'invalid' ? 'A conexão expirou. Tente novamente.' : 'Não foi possível conectar com o Facebook. Tente novamente.'); }
   } catch (e) { toast(e.message); } }
 const reload = async () => { S.cfg = await api('config'); await go(); };
