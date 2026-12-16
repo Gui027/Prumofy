@@ -56,6 +56,8 @@ O certificado HTTPS é criado sozinho. Hospedagem que apaga arquivos a cada publ
 
 O segredo do app nunca vai ao navegador. O servidor troca o código recebido por um token de maior duração e o guarda com a mesma criptografia usada pelos tokens manuais.
 
+Na VPS, o administrador pode gravar as credenciais sem exibir o segredo no terminal com `sh ops/configure-meta-vps.sh APP_ID CONFIG_ID`. O script pede a chave secretamente, reinicia o contêiner e restaura o `.env` anterior se a reinicialização falhar.
+
 ### Alternativa manual
 
 Em **Conexões > Meta > Conexão manual**, ainda é possível colar um token. Para uso interno, crie um usuário do sistema, atribua a ele o app e as contas de anúncios, gere um token com `ads_read` e `ads_management` e cole-o no Prumofy.

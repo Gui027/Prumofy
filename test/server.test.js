@@ -36,10 +36,12 @@ const [cs, cu] = await listen(async (q, r) => {
 });
 const [ms, mu] = await listen(async (q, r) => {
   const b = await body(q), u = new URL(q.url, 'http://x'), id = u.pathname.split('/')[2], who = (q.headers.authorization || '').slice(7);
+  if (u.pathname.endsWith('/debug_token')) return json(r, { data: { is_valid: true, type: u.searchParams.get('input_token') === 'M-sistema' ? 'SYSTEM_USER' : 'USER' } });
   if (u.pathname.endsWith('/oauth/access_token')) {
     if (u.searchParams.get('client_id') !== 'app-123' || u.searchParams.get('client_secret') !== 'segredo-app') return json(r, { error: { message: 'app inválido' } }, 400);
     if (u.searchParams.get('grant_type') === 'fb_exchange_token') return json(r, u.searchParams.get('fb_exchange_token') === 'M-oauth-curto' ? { access_token: 'M-oauth', expires_in: 5184000 } : { error: { message: 'token inválido' } }, u.searchParams.get('fb_exchange_token') === 'M-oauth-curto' ? 200 : 400);
-    return json(r, u.searchParams.get('code') === 'codigo-oauth' ? { access_token: 'M-oauth-curto' } : { error: { message: 'código inválido' } }, u.searchParams.get('code') === 'codigo-oauth' ? 200 : 400);
+    const access = { 'codigo-oauth': 'M-oauth-curto', 'codigo-sistema': 'M-sistema' }[u.searchParams.get('code')];
+    return json(r, access ? { access_token: access } : { error: { message: 'código inválido' } }, access ? 200 : 400);
   }
   metaAuth.push(who);
   await wait(Math.random() * 8);
@@ -199,6 +201,13 @@ test('login da Meta usa OAuth, prende o retorno à sessão e salva o token longo
   assert.equal(withTenant(C.id, () => get('meta_token')), 'M-oauth');
   assert.equal((await C.post('/api/settings/meta')).json[0].name, 'Anúncios M-oauth');
   assert.equal((await C.get(`/auth/meta/callback?code=codigo-oauth&state=${state}`)).headers.get('location'), '/app?meta=invalid', 'state só vale uma vez');
+});
+
+test('login da Meta aceita diretamente token de usuário do sistema', async () => {
+  const C = await signup(), start = await C.get('/auth/meta'), state = new URL(start.headers.get('location')).searchParams.get('state');
+  Object.assign(spend, { 'M-sistema': '30.00' });
+  assert.equal((await C.get(`/auth/meta/callback?code=codigo-sistema&state=${state}`)).headers.get('location'), '/app?meta=connected');
+  assert.equal(withTenant(C.id, () => get('meta_token')), 'M-sistema');
 });
 
 test('uma conta não alcança campanha, regra ou despesa que só existe na outra', async () => {
