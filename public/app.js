@@ -185,9 +185,13 @@ async function costs() {
 function conn() {
   const c = S.cfg, k = c.calc, ok = (v, t) => `<span class="st ${v ? 'on' : ''}">${v ? t : 'Falta conectar'}</span>`;
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  const caktoHelp = `<ol><li>Abra ${link('https://app.cakto.com.br/dashboard/cakto-api', 'Integrações, Cakto API')} e clique em Criar Chave API.</li><li>Marque a leitura de pedidos (orders)${c.local ? '. Para testar, só isso basta.' : ', produtos (products) e leitura e escrita de webhooks.'}</li><li>Copie o Cliente ID e o Cliente Segredo. O segredo aparece uma única vez.</li></ol>`;
+  const caktoForm = `<form id="fcakto" class="g2"><label>Cliente ID<input name="client_id" autocomplete="off" value="${esc(c.cakto.client_id)}" required></label><label>Cliente Segredo<input name="client_secret" type="password" autocomplete="off" placeholder="${c.cakto.secret ? 'Cole o novo segredo' : ''}" required></label><button class="btn pri">${c.cakto.secret ? 'Salvar novas credenciais' : 'Conectar Cakto'}</button></form>`;
+  const caktoConnection = c.cakto.secret
+    ? `<p class="note">A conexão está ativa. Só altere as credenciais se você gerar uma nova chave na Cakto.</p><details><summary>Trocar credenciais da Cakto</summary><div class="stack">${caktoHelp}${caktoForm}</div></details>`
+    : `${caktoHelp}${caktoForm}`;
   shell(`<section class="card stack"><div class="head"><h2>1. Cakto</h2>${ok(c.cakto.secret, 'Conectada')}</div>
-  <ol><li>Abra ${link('https://app.cakto.com.br/dashboard/cakto-api', 'Integrações, Cakto API')} e clique em Criar Chave API.</li><li>Marque a leitura de pedidos (orders)${c.local ? '. Para testar, só isso basta.' : ', produtos (products) e leitura e escrita de webhooks.'}</li><li>Copie o Cliente ID e o Cliente Segredo. O segredo aparece uma única vez.</li></ol>
-  <form id="fcakto" class="g2"><label>Cliente ID<input name="client_id" autocomplete="off" value="${esc(c.cakto.client_id)}" required></label><label>Cliente Segredo<input name="client_secret" type="password" autocomplete="off" placeholder="${c.cakto.secret ? 'Salvo. Preencha só para trocar.' : ''}" ${c.cakto.secret ? '' : 'required'}></label><button class="btn pri">Conectar Cakto</button></form>
+  ${caktoConnection}
   ${c.local ? '' : `<details><summary>Receber vendas na hora (opcional)</summary><div class="stack"><p class="note">Sem isto, as vendas entram em até 10 minutos. ${c.cakto.webhook ? `Configurado. Último evento: ${when(c.cakto.last_webhook)}.` : ''}</p><code>${esc(c.webhook_url)}</code>
   <div class="bar"><button class="btn" id="hook" ${c.cakto.webhook || !c.public_ok ? 'disabled' : ''}>Criar webhook na Cakto</button></div><form id="fhook" class="g2"><label>Ou cole a chave (secret) do webhook<input name="webhook_secret" type="password" autocomplete="off" required></label><button class="btn">Salvar chave</button></form></div></details>`}</section>
   <section class="card stack"><div class="head"><h2>2. Meta</h2>${ok(c.meta.token && c.meta.accounts.length, c.meta.accounts.map(a => esc(a.name)).join(', '))}</div>
