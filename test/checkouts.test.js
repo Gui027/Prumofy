@@ -64,3 +64,32 @@ test('Hotmart: valida Hottok, ignora comissão da plataforma e identifica order 
     ['paid', 10000, 8000, 'bump', 'hotmart:HP0', 'FB', 'campanha-1', 'click-1']);
   assert.throws(() => hotmart.handleWebhook(raw, { 'x-hotmart-hottok': 'errado' }), /Assinatura inválida/);
 });
+
+test('Hotmart: importa o histórico longo, com comissão real, origem e venda internacional', async () => {
+  for (const k of ['client_id', 'client_secret', 'basic']) set('hotmart_' + k, 'x');
+  set('cakto_email', 'eu@exemplo.com'); set('hotmart_history', ''); hotmart.resetToken();
+  const when = Date.now() - 200 * 864e5, original = globalThis.fetch, calls = [];
+  const sale = (transaction, price, currency, fee) => ({ product: { id: 1, name: 'Curso' }, purchase: { transaction, status: 'COMPLETE', order_date: when, approved_date: when,
+    commission_as: 'PRODUCER', price: { value: price, currency_code: currency }, hotmart_fee: { total: fee, currency_code: currency }, payment: { type: 'PIX' },
+    tracking: { source: 'FB', external_code: 'camp-9', source_sck: 'click-9' } } });
+  let refuse = false;
+  globalThis.fetch = async url => {
+    const u = new URL(url), p = u.searchParams, json = (b, status = 200) => new Response(JSON.stringify(b), { status });
+    if (u.pathname.endsWith('/token')) return json({ access_token: 't', expires_in: 3600 });
+    calls.push(u);
+    if (p.get('transaction_status') || when < +p.get('start_date') || when >= +p.get('end_date')) return json({ items: [] });
+    if (u.pathname.endsWith('/commissions')) return refuse ? json({}, 403) : json({ items: [
+      { transaction: 'A', commissions: [{ source: 'PRODUCER', commission: { value: 60, currency_value: 'BRL' } }, { source: 'AFFILIATE', commission: { value: 30, currency_value: 'BRL' } }] },
+      { transaction: 'B', commissions: [{ source: 'PRODUCER', commission: { value: 9, currency_value: 'USD' } }] }] });
+    return p.get('page_token') ? json({ items: [sale('B', 200, 'MXN', 20)] }) : json({ items: [sale('A', 100, 'BRL', 10)], page_info: { next_page_token: '2' } });
+  };
+  const row = id => { const r = db.prepare('SELECT * FROM orders WHERE id=?').get('hotmart:' + id); return [r.currency, r.amount, r.net, r.net_exact, r.utm_source, r.utm_campaign, r.sck]; };
+  try {
+    assert.equal(await hotmart.sync(2), 2);
+    assert.deepEqual(row('A'), ['BRL', 10000, 6000, 1, 'FB', 'camp-9', 'click-9']);
+    assert.deepEqual(row('B'), ['USD', 1000, 900, 1, 'FB', 'camp-9', 'click-9']);
+    calls.length = 0; assert.equal(await hotmart.sync(2), 0); assert.equal(calls.length, 4); // depois, só a janela curta
+    refuse = true; set('hotmart_history', ''); await hotmart.sync(2);
+    assert.deepEqual(row('A').slice(1, 4), [10000, 9000, 0]); // sem comissão: estima e avisa
+  } finally { globalThis.fetch = original; set('cakto_email', ''); }
+});

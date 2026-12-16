@@ -179,7 +179,7 @@ const config = ({ user, st }) => {
     kiwify: { connected: DEMO || ready.kiwify() || has('kiwify_webhook_token'), api: DEMO || ready.kiwify(), client_id: get('kiwify_client_id'),
       account_id: get('kiwify_account_id'), webhook: DEMO || has('kiwify_webhook_token'), last: get('kiwify_last_sync'),
       last_webhook: get('kiwify_last_webhook'), ...st.kiwify },
-    hotmart: { connected: DEMO || ready.hotmart(), webhook: DEMO || has('hotmart_hottok'), last: get('hotmart_last_sync'),
+    hotmart: { connected: DEMO || ready.hotmart(), webhook: DEMO || has('hotmart_hottok'), last: get('hotmart_last_sync'), stored: hotmart.stored(),
       last_webhook: get('hotmart_last_webhook'), ...st.hotmart },
     calc: Object.fromEntries(['ad_tax_pct', 'revenue_tax_pct', 'revenue_tax_base', 'refund_cost', 'usd_brl', 'cakto_email'].map(k => [k, get(k)])),
   };
@@ -314,7 +314,7 @@ const api = {
     let found;
     try { found = await hotmart.check(); }
     catch (e) { keys.forEach((k, i) => set(k, old[i])); hotmart.resetToken(); throw e; }
-    c.st.hotmart.error = null; restart(c.st, 'hotmart'); enqueue(c.id, true);
+    c.st.hotmart.error = null; set('hotmart_history', ''); restart(c.st, 'hotmart'); enqueue(c.id, true);
     return { ...config(c), found };
   }),
   // Sem token novo, só relista as contas de anúncios com o atual.
