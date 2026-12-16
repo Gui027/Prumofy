@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { existsSync, readdirSync, statfsSync, statSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
 import { extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -13,6 +13,7 @@ import { addDays, cents, isDay, today, UserError } from './lib/util.js';
 const env = process.env, LOCAL = !!env.LOCAL, DEMO = !!env.DEMO, TEST = env.DEFAULT_TENANT === '1';
 const MULTI = !LOCAL && !DEMO; // várias contas, com login
 const PORT = Number(env.PORT || 3000), PUBLIC = (env.PUBLIC_URL || '').trim().replace(/\/+$/, ''), HTTPS = /^https:\/\//.test(PUBLIC);
+const META_OAUTH = !!(PUBLIC && env.META_APP_ID && env.META_APP_SECRET);
 const DATA = env.DATA_DIR || './data', OLD = join(DATA, 'prumo.db');
 const die = m => { console.error('O Prumofy não iniciou. ' + m); process.exit(1); };
 const oldDb = () => existsSync(OLD) && statSync(OLD).size > 0;
@@ -167,7 +168,7 @@ const config = ({ user, st }) => {
     demo: DEMO, local: LOCAL, webhook_url: SITE + '/webhooks/cakto' + (user ? '/' + user.hook : ''), public_ok: HTTPS,
     account: user ? { name: user.name, email: user.email, admin: user.admin } : null,
     script: `<script src="${SITE}/utm.js" defer></script>`,
-    meta: { token: DEMO || has('meta_token'), accounts: meta.accounts(), last: get('meta_last_sync'), ...st.meta },
+    meta: { token: DEMO || has('meta_token'), oauth: META_OAUTH, accounts: meta.accounts(), last: get('meta_last_sync'), ...st.meta },
     cakto: { client_id: get('cakto_client_id'), secret: DEMO || has('cakto_client_secret'), webhook: DEMO || has('cakto_webhook_secret'),
       last: get('cakto_last_sync'), last_webhook: get('cakto_last_webhook'), ...st.cakto, error: st.cakto.error || full },
     calc: Object.fromEntries(['ad_tax_pct', 'revenue_tax_pct', 'revenue_tax_base', 'refund_cost', 'usd_brl', 'cakto_email'].map(k => [k, get(k)])),
@@ -444,8 +445,54 @@ const notFound = async (req, res) => {
   res.writeHead(404, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' }); res.end(NOT_FOUND);
 };
 const send = (res, code, obj, extra = {}) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra }); res.end(JSON.stringify(obj)); };
+const redirect = (res, to) => { res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' }); res.end(); };
 // Resposta antes de ler o corpo: se ele é enorme ou não diz o tamanho, encerra a conexão em vez de receber tudo.
 const close = req => req.method === 'GET' || Number(req.headers['content-length']) <= 2 ** 20 ? {} : { Connection: 'close' };
+
+// Estado curto e de uso único: o retorno da Meta só pode concluir a conexão na mesma sessão que a iniciou.
+const metaStates = new Map(), META_STATE_MS = 10 * MIN;
+const metaRedirectUri = () => PUBLIC + '/auth/meta/callback';
+async function metaOAuth(req, res, u, who) {
+  if (req.method !== 'GET') return send(res, 405, { error: 'Método não permitido' }, { Allow: 'GET', ...close(req) });
+  const token = MULTI ? tokenOf(req) : '', user = MULTI ? acc.userBySession(token) : null, id = user?.id ?? null;
+  who.id = id;
+  if (MULTI && !user) return redirect(res, '/entrar?aviso=sessao');
+  if (!META_OAUTH) throw new UserError('A conexão automática com a Meta ainda não foi configurada.', 503);
+  if (!HTTPS && env.NODE_ENV === 'production') throw new UserError('A conexão com a Meta exige HTTPS.', 503);
+
+  if (u.pathname === '/auth/meta') {
+    if (MULTI) take([[L.all, id]], 'Muitas tentativas. Aguarde um minuto.');
+    const now = Date.now();
+    for (const [k, v] of metaStates) if (v.expires <= now) metaStates.delete(k);
+    // Impede crescimento sem limite mesmo se muitas sessões iniciarem e abandonarem o login.
+    while (metaStates.size >= 1000) metaStates.delete(metaStates.keys().next().value);
+    const state = randomBytes(32).toString('base64url');
+    metaStates.set(state, { id, session: createHash('sha256').update(token || 'local').digest('base64url'), expires: now + META_STATE_MS });
+    const p = new URLSearchParams({ client_id: env.META_APP_ID, redirect_uri: metaRedirectUri(), response_type: 'code', state });
+    if (env.META_LOGIN_CONFIG_ID) p.set('config_id', env.META_LOGIN_CONFIG_ID);
+    else p.set('scope', 'ads_read,ads_management');
+    const dialog = (env.META_DIALOG_BASE || 'https://www.facebook.com').replace(/\/+$/, '');
+    return redirect(res, `${dialog}/${env.META_VERSION || 'v26.0'}/dialog/oauth?${p}`);
+  }
+
+  const state = u.searchParams.get('state') || '', pending = metaStates.get(state);
+  metaStates.delete(state);
+  const session = createHash('sha256').update(token || 'local').digest('base64url');
+  if (!pending || pending.expires <= Date.now() || pending.id !== id || pending.session !== session)
+    return redirect(res, '/app?meta=invalid');
+  if (u.searchParams.has('error') || !u.searchParams.get('code')) return redirect(res, '/app?meta=cancelled');
+  try {
+    const code = u.searchParams.get('code');
+    if (code.length > 2000) throw new UserError('Retorno inválido da Meta.');
+    const exchanged = await meta.exchangeCode(code, metaRedirectUri());
+    const ctx = { id, user, token, st: stateOf(id) };
+    await inAccount(id, () => newMetaToken({ token: exchanged.access_token }, u.searchParams, ctx));
+    return redirect(res, '/app?meta=connected');
+  } catch (e) {
+    log(id, 'conexão Meta', e);
+    return redirect(res, '/app?meta=error');
+  }
+}
 
 async function webhook(req, res, hook) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' }, { Allow: 'POST' });
@@ -522,6 +569,7 @@ async function handle(req, res, who) {
   const hook = /^\/webhooks\/cakto(?:\/([0-9a-f]{32}))?$/.exec(path);
   if (hook) return await webhook(req, res, hook[1]);
   if (path.startsWith('/webhooks/')) return send(res, 404, { error: 'Não encontrado' }, close(req));
+  if (path === '/auth/meta' || path === '/auth/meta/callback') return await metaOAuth(req, res, u, who);
   if (path.startsWith('/api/')) return await apiCall(req, res, u, who);
   return await page(req, res, path);
 }

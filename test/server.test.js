@@ -36,6 +36,11 @@ const [cs, cu] = await listen(async (q, r) => {
 });
 const [ms, mu] = await listen(async (q, r) => {
   const b = await body(q), u = new URL(q.url, 'http://x'), id = u.pathname.split('/')[2], who = (q.headers.authorization || '').slice(7);
+  if (u.pathname.endsWith('/oauth/access_token')) {
+    if (u.searchParams.get('client_id') !== 'app-123' || u.searchParams.get('client_secret') !== 'segredo-app') return json(r, { error: { message: 'app inválido' } }, 400);
+    if (u.searchParams.get('grant_type') === 'fb_exchange_token') return json(r, u.searchParams.get('fb_exchange_token') === 'M-oauth-curto' ? { access_token: 'M-oauth', expires_in: 5184000 } : { error: { message: 'token inválido' } }, u.searchParams.get('fb_exchange_token') === 'M-oauth-curto' ? 200 : 400);
+    return json(r, u.searchParams.get('code') === 'codigo-oauth' ? { access_token: 'M-oauth-curto' } : { error: { message: 'código inválido' } }, u.searchParams.get('code') === 'codigo-oauth' ? 200 : 400);
+  }
   metaAuth.push(who);
   await wait(Math.random() * 8);
   if (!(who in spend)) return json(r, { error: { code: 190, message: 'bad' } }, 400);
@@ -56,7 +61,8 @@ const [rs, ru] = await listen(async (q, r) => { mails.push(JSON.parse(await body
 for (const k of ['LOCAL', 'DEMO', 'DEFAULT_TENANT', 'NODE_ENV', 'SIGNUP_OPEN', 'LEGAL_READY', 'MAX_ACCOUNTS', 'TIMEZONE']) delete process.env[k];
 const DATA = mkdtempSync(join(tmpdir(), 'prumo-srv-'));
 Object.assign(process.env, { DATA_DIR: DATA, PORT: '0', CAKTO_BASE: cu, META_BASE: mu, RESEND_BASE: ru, RESEND_API_KEY: 're_x', MAIL_FROM: 'Prumo <a@b.com>',
-  PUBLIC_URL: 'https://prumo.exemplo/', TRUST_PROXY: '1', OWNER_LOGIN: 'dono.teste', ADMIN_PASSWORD: 'dono-123', SIGNUP_OPEN: '1', LEGAL_READY: '1' });
+  PUBLIC_URL: 'https://prumo.exemplo/', TRUST_PROXY: '1', OWNER_LOGIN: 'dono.teste', ADMIN_PASSWORD: 'dono-123', SIGNUP_OPEN: '1', LEGAL_READY: '1',
+  META_APP_ID: 'app-123', META_APP_SECRET: 'segredo-app', META_DIALOG_BASE: 'https://facebook.exemplo' });
 const { today } = await import('../lib/util.js'), D = today();
 const logs = []; for (const m of ['log', 'warn', 'error']) console[m] = (...a) => logs.push(a.map(x => x?.stack || String(x)).join(' '));
 const { server, cycle } = await import('../server.js');
@@ -169,6 +175,30 @@ test('duas contas conectam as próprias chaves; a pausa automática só atinge a
   assert.equal((await B.post('/api/status', { id: CAMP, status: 'PAUSED' })).status, 200); assert.equal((await B.post('/api/status', { id: CAMP, status: 'ACTIVE' })).status, 200);
   assert.deepEqual(metaPosts, [['M-b', CAMP, 'PAUSED'], ['M-b', CAMP, 'ACTIVE']]);
   assert.equal((await A.get('/api/actions')).json.length, 1);
+});
+
+test('login da Meta usa OAuth, prende o retorno à sessão e salva o token longo', async () => {
+  const C = await signup();
+  assert.equal((await req('/auth/meta')).headers.get('location'), '/entrar?aviso=sessao');
+  assert.equal((await C.get('/api/config')).json.meta.oauth, true);
+  let start = await C.get('/auth/meta');
+  assert.equal(start.status, 302);
+  let dialog = new URL(start.headers.get('location'));
+  assert.equal(dialog.origin, 'https://facebook.exemplo');
+  assert.equal(dialog.searchParams.get('client_id'), 'app-123');
+  assert.equal(dialog.searchParams.get('redirect_uri'), 'https://prumo.exemplo/auth/meta/callback');
+  assert.equal(dialog.searchParams.get('scope'), 'ads_read,ads_management');
+  const firstState = dialog.searchParams.get('state');
+  assert.equal((await B.get(`/auth/meta/callback?code=codigo-oauth&state=${firstState}`)).headers.get('location'), '/app?meta=invalid');
+  assert.equal(withTenant(C.id, () => get('meta_token')), '');
+
+  start = await C.get('/auth/meta'); dialog = new URL(start.headers.get('location'));
+  const state = dialog.searchParams.get('state'); Object.assign(spend, { 'M-oauth': '25.00' });
+  const callback = await C.get(`/auth/meta/callback?code=codigo-oauth&state=${state}`);
+  assert.equal(callback.headers.get('location'), '/app?meta=connected');
+  assert.equal(withTenant(C.id, () => get('meta_token')), 'M-oauth');
+  assert.equal((await C.post('/api/settings/meta')).json[0].name, 'Anúncios M-oauth');
+  assert.equal((await C.get(`/auth/meta/callback?code=codigo-oauth&state=${state}`)).headers.get('location'), '/app?meta=invalid', 'state só vale uma vez');
 });
 
 test('uma conta não alcança campanha, regra ou despesa que só existe na outra', async () => {

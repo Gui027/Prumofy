@@ -21,7 +21,8 @@ const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k)
 document.documentElement.dataset.theme = store('prumo_tema') || 'dark';
 const TABS = { result: 'Resultado', camps: 'Campanhas', rules: 'Regras', costs: 'Despesas', conn: 'Conexões', conta: 'Minha conta' };
 const LV = { campaign: 'Campanhas', adset: 'Conjuntos', ad: 'Anúncios' };
-const S = { tab: 'result', period: '7', from: '', to: '', level: 'campaign', sort: 'profit', dir: 1, q: '', cfg: null };
+let metaReturn = new URLSearchParams(location.search).get('meta');
+const S = { tab: metaReturn ? 'conn' : 'result', period: '7', from: '', to: '', level: 'campaign', sort: 'profit', dir: 1, q: '', cfg: null };
 
 // Sem sessão não há o que mostrar: sai da tela e não volta pelo botão Voltar. O auth.js traduz o aviso.
 const leave = why => { app.innerHTML = ''; location.replace('/entrar' + (why ? '?aviso=' + why : '')); };
@@ -190,9 +191,8 @@ function conn() {
   ${c.local ? '' : `<details><summary>Receber vendas na hora (opcional)</summary><div class="stack"><p class="note">Sem isto, as vendas entram em até 10 minutos. ${c.cakto.webhook ? `Configurado. Último evento: ${when(c.cakto.last_webhook)}.` : ''}</p><code>${esc(c.webhook_url)}</code>
   <div class="bar"><button class="btn" id="hook" ${c.cakto.webhook || !c.public_ok ? 'disabled' : ''}>Criar webhook na Cakto</button></div><form id="fhook" class="g2"><label>Ou cole a chave (secret) do webhook<input name="webhook_secret" type="password" autocomplete="off" required></label><button class="btn">Salvar chave</button></form></div></details>`}</section>
   <section class="card stack"><div class="head"><h2>2. Meta</h2>${ok(c.meta.token && c.meta.accounts.length, c.meta.accounts.map(a => esc(a.name)).join(', '))}</div>
-  <ol><li>Abra o ${link('https://developers.facebook.com/tools/explorer/', 'Explorador da Graph API')} e escolha o seu app. Se não tiver, ${link('https://developers.facebook.com/apps/', 'crie um')} com a API de Marketing.</li><li>Em Permissões, adicione ads_read. Inclua ads_management só quando quiser pausar campanhas por aqui.</li><li>Clique em Generate Access Token e cole o token abaixo.</li></ol>
-  <p class="note">Esse token serve para testar e vence em cerca de 1 a 2 horas. Para o uso diário, troque por um token de usuário do sistema.</p>
-  <form id="fmeta" class="g2"><label>Token de acesso<input name="token" type="password" autocomplete="off" placeholder="${c.meta.token ? 'Salvo. Preencha só para trocar.' : ''}" ${c.meta.token ? '' : 'required'}></label><button class="btn pri">${c.meta.token ? 'Escolher contas' : 'Conectar Meta'}</button></form><div id="accs"></div></section>
+  ${c.meta.oauth ? `<p>Entre com o Facebook e autorize o acesso às suas contas de anúncios. O Prumofy não recebe sua senha.</p><div class="bar"><a class="btn meta-login" href="/auth/meta">${c.meta.token ? 'Reconectar com Facebook' : 'Conectar com Facebook'}</a>${c.meta.token ? '<button class="btn" id="meta-accounts">Escolher contas</button>' : ''}</div><p class="note">Você poderá escolher quais contas usar depois de autorizar.</p>` : '<p class="note">A conexão automática ainda não foi configurada pelo administrador.</p>'}
+  <div id="accs"></div><details><summary>Conexão manual (avançado)</summary><div class="stack"><ol><li>Gere um token em um app da Meta com a API de Marketing.</li><li>Adicione ads_read e ads_management.</li><li>Cole o token abaixo.</li></ol><form id="fmeta" class="g2"><label>Token de acesso<input name="token" type="password" autocomplete="off" placeholder="${c.meta.token ? 'Salvo. Preencha só para trocar.' : ''}" ${c.meta.token ? '' : 'required'}></label><button class="btn">${c.meta.token ? 'Trocar token' : 'Usar token manual'}</button></form></div></details></section>
   <section class="card stack"><div class="head"><h2>3. Ligar cada venda à sua campanha</h2></div><p class="note">Se os seus anúncios já usam as UTMs da Utmify, não mude nada: o Prumofy lê o mesmo formato. Se não usam, cole isto nos Parâmetros de URL de cada anúncio:</p><code>utm_source=FB&amp;utm_campaign={{campaign.id}}&amp;utm_medium={{adset.id}}&amp;utm_content={{ad.id}}&amp;utm_term={{placement}}</code>${c.local ? '' : `<p class="note">Cole na página de vendas, para as UTMs chegarem ao checkout:</p><code>${esc(c.script)}</code>`}</section>
   <section class="card"><div class="head"><h2>Ajustes do cálculo</h2></div><form id="fcalc" class="g2"><label>Imposto da Meta sobre o gasto (%)<input name="ad_tax_pct" inputmode="decimal" value="${esc(k.ad_tax_pct)}"></label><label>Seu imposto sobre vendas (%)<input name="revenue_tax_pct" inputmode="decimal" value="${esc(k.revenue_tax_pct)}"></label><label>Esse imposto incide sobre<select name="revenue_tax_base"><option value="gross">Valor da venda</option><option value="net" ${k.revenue_tax_base === 'net' ? 'selected' : ''}>Valor que você recebe</option></select></label>
   <label>Custo por reembolso (R$)<input name="refund_cost" inputmode="decimal" value="${esc(k.refund_cost)}"></label><label>Cotação do dólar (R$)<input name="usd_brl" inputmode="decimal" value="${esc(k.usd_brl)}" placeholder="Só se usar dólar"></label><label>Seu e-mail na Cakto<input name="cakto_email" type="email" value="${esc(k.cakto_email)}" placeholder="Necessário se for coprodutor"></label><button class="btn pri">Salvar ajustes</button></form></section>`);
@@ -200,7 +200,14 @@ function conn() {
 const CONTA = window.prumoConta?.({ $, S, api, esc, toast, leave });
 const VIEW = { result, camps, rules: rulesView, costs, conn, conta: () => shell(CONTA.view()) };
 let seq = 0;
-async function go() { const n = ++seq; try { if (!S.cfg) { S.cfg = await api('config'); if (location.hash === '#conta' && CONTA && S.cfg.account) { S.tab = 'conta'; history.replaceState(null, '', '/app'); } } if (n === seq) await (blank(S.cfg) && DATA.includes(S.tab) ? shell(CONTA.empty()) : VIEW[S.tab]()); } catch (e) { toast(e.message); } }
+const showMetaAccounts = l => { const on = new Set(S.cfg.meta.accounts.map(a => a.id));
+  $('#accs').innerHTML = `<form id="faccs">${l.map(a => `<label style="display:flex;gap:10px;color:var(--ink)"><input type="checkbox" name="${esc(a.id)}" ${on.has(a.id) ? 'checked' : ''}><span>${esc(a.name)}<br><small class="note">${esc(a.currency)}, fuso ${esc(a.timezone)}</small></span></label>`).join('') || '<p class="note">A Meta não liberou nenhuma conta de anúncios para este acesso. Confira se você selecionou o negócio e as contas corretas.</p>'}<div><button class="btn pri">Usar estas contas</button></div></form>`;
+};
+async function go() { const n = ++seq; try { if (!S.cfg) { S.cfg = await api('config'); if (location.hash === '#conta' && CONTA && S.cfg.account) { S.tab = 'conta'; history.replaceState(null, '', '/app'); } } if (n === seq) await (blank(S.cfg) && DATA.includes(S.tab) ? shell(CONTA.empty()) : VIEW[S.tab]());
+    if (n === seq && metaReturn) { const result = metaReturn; metaReturn = null; history.replaceState(null, '', '/app');
+      if (result === 'connected') { showMetaAccounts(await api('settings/meta', {})); toast('Facebook conectado. Agora escolha as contas de anúncios.'); }
+      else toast(result === 'cancelled' ? 'A conexão com o Facebook foi cancelada.' : result === 'invalid' ? 'A conexão expirou. Tente novamente.' : 'Não foi possível conectar com o Facebook. Tente novamente.'); }
+  } catch (e) { toast(e.message); } }
 const reload = async () => { S.cfg = await api('config'); await go(); };
 // Atualização sozinha: se a aba mudou durante a espera, não redesenha (apagaria o que está sendo digitado).
 const poll = async () => { S.cfg = await api('config'); if (DATA.includes(S.tab)) await go(); };
@@ -221,6 +228,7 @@ document.addEventListener('click', async e => {
   else if (d.delcost) busy(b, async () => { if (await ask('Excluir esta despesa?', 'Ela sai do cálculo de todos os períodos.', 'Excluir', 1)) { await api('expenses/delete', { id: d.delcost }); go(); } });
   else if (b.id === 'sync') busy(b, async () => { const label = b.textContent; b.textContent = 'Atualizando…'; try { S.cfg = await api('sync', {}); await go(); } finally { if (b.isConnected) b.textContent = label; } });
   else if (b.id === 'hook') busy(b, async () => { const r = await api('settings/cakto/webhook', {}); toast(`Webhook criado para ${r.products} produto(s).`); await reload(); });
+  else if (b.id === 'meta-accounts') busy(b, async () => showMetaAccounts(await api('settings/meta', {})));
   else if (b.id === 'theme') { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store('prumo_tema', n); }
 });
 document.addEventListener('submit', e => {
@@ -230,8 +238,7 @@ document.addEventListener('submit', e => {
     if (f.id === 'fcost') { await api('expenses', v); return go(); }
     if (f.id === 'fcalc') { await api('settings/calc', v); toast('Ajustes salvos.'); return reload(); }
     if (f.id === 'fcakto' || f.id === 'fhook') { const r = await api('settings/cakto', v); toast(f.id === 'fhook' ? 'Chave salva.' : `Cakto conectada: ${r.found} pedidos nos últimos 7 dias.`); return reload(); }
-    if (f.id === 'fmeta') { const l = await api('settings/meta', v), on = new Set(S.cfg.meta.accounts.map(a => a.id));
-      $('#accs').innerHTML = `<form id="faccs">${l.map(a => `<label style="display:flex;gap:10px;color:var(--ink)"><input type="checkbox" name="${esc(a.id)}" ${on.has(a.id) ? 'checked' : ''}><span>${esc(a.name)}<br><small class="note">${esc(a.currency)}, fuso ${esc(a.timezone)}</small></span></label>`).join('') || '<p class="note">Este token não tem acesso a nenhuma conta de anúncios.</p>'}<div><button class="btn pri">Usar estas contas</button></div></form>`; return; }
+    if (f.id === 'fmeta') { showMetaAccounts(await api('settings/meta', v)); return; }
     if (f.id === 'faccs') { await api('settings/meta/accounts', { ids: Object.keys(v) }); toast('Contas salvas. A primeira busca pode levar alguns minutos.'); S.tab = 'result'; return reload(); }
   });
 });

@@ -46,11 +46,19 @@ O certificado HTTPS é criado sozinho. Hospedagem que apaga arquivos a cada publ
 
 ## Conectar a Meta
 
+### Login simples para clientes
+
 1. Em developers.facebook.com, crie um app do tipo Empresa com a **API de Marketing**, ligado ao seu Gerenciador de Negócios.
-2. Em **Configurações do negócio > Usuários do sistema**, crie um usuário do sistema.
-3. Atribua a ele o app e as contas de anúncios, com permissão para gerenciar campanhas.
-4. Clique em **Gerar token**, escolha o app, a validade "Nunca" e as permissões `ads_read` e `ads_management`.
-5. Cole o token em **Conexões** e escolha as contas.
+2. Configure o Facebook Login e cadastre `https://SEU-DOMINIO/auth/meta/callback` como URI OAuth válida.
+3. Solicite `ads_read` e `ads_management`. Para clientes que não têm função no app, coloque-o em modo público e conclua a Análise do App e o acesso necessário à API de Marketing.
+4. Preencha `META_APP_ID` e `META_APP_SECRET` no `.env`. Se usar uma configuração do Facebook Login for Business, preencha também `META_LOGIN_CONFIG_ID`.
+5. Reinicie o Prumofy. O cliente passa a usar **Conectar com Facebook** e escolhe as contas de anúncios ao voltar.
+
+O segredo do app nunca vai ao navegador. O servidor troca o código recebido por um token de maior duração e o guarda com a mesma criptografia usada pelos tokens manuais.
+
+### Alternativa manual
+
+Em **Conexões > Meta > Conexão manual**, ainda é possível colar um token. Para uso interno, crie um usuário do sistema, atribua a ele o app e as contas de anúncios, gere um token com `ads_read` e `ads_management` e cole-o no Prumofy.
 
 ## Ligar a venda à campanha
 

@@ -214,7 +214,7 @@ test('apaga a conta com sessões e pedidos de redefinição', async () => {
   assert.equal(A.userBySession(s), null); assert.equal(A.userByHook(u.hook), null);
   assert.equal(await A.verifyLogin(u.email, PW), null);
   await fails(A.consumeReset(r.token, PW2), 400);
-  assert.equal(n('SELECT (SELECT count(*) FROM sessions WHERE user_id=?1)+(SELECT count(*) FROM resets WHERE user_id=?1) n', u.id), 0);
+  assert.equal(n('SELECT (SELECT count(*) FROM sessions WHERE user_id=?)+(SELECT count(*) FROM resets WHERE user_id=?) n', u.id, u.id), 0);
   assert.notEqual((await mk({ email: u.email })).id, u.id);
 });
 
