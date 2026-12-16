@@ -190,17 +190,23 @@ const field = (v, label, max = 500) => {
 };
 const saved = k => { try { return get(k); } catch { return ''; } }; // chave corrompida não impede colar outra
 // Uma troca de chave por vez em cada conta: duas juntas poderiam restaurar a chave errada.
-const alone = fn => async (b, q, c) => {
+const alone = fn => async (...args) => {
+  const c = args[2];
   if (c.st.busy) throw new UserError('Já há uma conexão em andamento nesta conta. Aguarde terminar.', 409);
   c.st.busy = true;
-  try { return await fn(b, q, c); } finally { c.st.busy = false; }
+  try { return await fn(...args); } finally { c.st.busy = false; }
 };
 const newKey = c => { if (MULTI) take([[L.keys, c.id]], 'Muitas trocas de chave. Tente de novo em uma hora.'); };
-const newMetaToken = alone(async (b, q, c) => {
-  const token = field(b.token, 'Token', 2000), old = saved('meta_token');
+const newMetaToken = alone(async (b, q, c, oauthAccountIds) => {
+  const token = field(b.token, 'Token', 2000), old = saved('meta_token'), oldGrants = saved('meta_account_grants');
+  const grants = Array.isArray(oauthAccountIds)
+    ? [...new Set(oauthAccountIds.map(String).map(x => x.replace(/^act_/, '')).filter(x => /^\d+$/.test(x)))].slice(0, 200)
+    : [];
   newKey(c);
   set('meta_token', token);
-  try { const list = await meta.listAccounts(); c.st.meta.error = null; return list; } catch (e) { set('meta_token', old); throw e; }
+  set('meta_account_grants', JSON.stringify(grants));
+  try { const list = await meta.listAccounts(); c.st.meta.error = null; return list; }
+  catch (e) { set('meta_token', old); set('meta_account_grants', oldGrants); throw e; }
 });
 
 const api = {
@@ -486,7 +492,7 @@ async function metaOAuth(req, res, u, who) {
     if (code.length > 2000) throw new UserError('Retorno inválido da Meta.');
     const exchanged = await meta.exchangeCode(code, metaRedirectUri());
     const ctx = { id, user, token, st: stateOf(id) };
-    await inAccount(id, () => newMetaToken({ token: exchanged.access_token }, u.searchParams, ctx));
+    await inAccount(id, () => newMetaToken({ token: exchanged.access_token }, u.searchParams, ctx, exchanged.grantedAccountIds));
     return redirect(res, '/app?meta=connected');
   } catch (e) {
     log(id, 'conexão Meta', e);
