@@ -34,11 +34,12 @@ const [cs, cu] = await listen(async (q, r) => {
   json(r, { count: 1, next: null, results: u.searchParams.get('currency') === 'BRL' && amount[who] ? [{ id: 'pedido-1', refId: 'R1', status: 'paid', offer_type: 'main',
     product: { id: 'p', name: 'Produto ' + who }, amount: amount[who], fees: 0, paymentMethod: 'pix', createdAt: at, paidAt: at, utm_campaign: CAMP }] : [] });
 });
+let rejectAssignedAccounts = false;
 const [ms, mu] = await listen(async (q, r) => {
   const b = await body(q), u = new URL(q.url, 'http://x'), id = u.pathname.split('/')[2], who = (q.headers.authorization || '').slice(7);
   if (u.pathname.endsWith('/debug_token')) {
     const system = u.searchParams.get('input_token') === 'M-sistema';
-    return json(r, { data: { is_valid: true, type: system ? 'SYSTEM_USER' : 'USER', ...(system && { user_id: '9001' }) } });
+    return json(r, { data: { is_valid: true, type: system ? 'SYSTEM_USER' : 'USER', ...(system && { user_id: '9001', scopes: ['ads_read'] }) } });
   }
   if (u.pathname.endsWith('/oauth/access_token')) {
     if (u.searchParams.get('client_id') !== 'app-123' || u.searchParams.get('client_secret') !== 'segredo-app') return json(r, { error: { message: 'app inválido' } }, 400);
@@ -52,7 +53,10 @@ const [ms, mu] = await listen(async (q, r) => {
   if (q.method === 'POST') { metaPosts.push([who, id, new URLSearchParams(b).get('status')]); metaStatus[who] = metaPosts.at(-1)[2]; return json(r, { success: true }); }
   const st = { status: metaStatus[who] || 'ACTIVE', effective_status: metaStatus[who] || 'ACTIVE' };
   if (u.pathname.endsWith('/me/adaccounts')) return json(r, { data: [{ id: 'act_1', name: 'Anúncios ' + who, currency: 'BRL' }] });
-  if (u.pathname.endsWith('/9001/assigned_ad_accounts')) return json(r, { data: [{ id: 'act_1', name: 'Anuncios ' + who, currency: 'BRL' }] });
+  if (u.pathname.endsWith('/9001/assigned_ad_accounts')) {
+    if (rejectAssignedAccounts) return json(r, { error: { code: 100, error_subcode: 33, fbtrace_id: 'trace-teste', message: 'token M-sistema' } }, 400);
+    return json(r, { data: [{ id: 'act_1', name: 'Anuncios ' + who, currency: 'BRL' }] });
+  }
   if (u.pathname.endsWith('/act_1')) return json(r, { id: 'act_1', name: 'Anuncios ' + who, currency: 'BRL' });
   if (u.pathname.endsWith('/campaigns')) return json(r, { data: [{ id: CAMP, name: 'Campanha ' + who, ...st }] });
   if (u.pathname.endsWith('/insights')) {
@@ -215,6 +219,25 @@ test('login da Meta aceita diretamente token de usuário do sistema', async () =
   assert.equal(withTenant(C.id, () => get('meta_token')), 'M-sistema');
   assert.equal(withTenant(C.id, () => get('meta_system_user_id')), '9001');
   assert.equal((await C.post('/api/settings/meta')).json[0].name, 'Anuncios M-sistema');
+});
+
+test('retorno da Meta registra o erro do Graph sem guardar credenciais no log', async () => {
+  const account = await signup();
+  const start = await account.get('/auth/meta');
+  const state = new URL(start.headers.get('location')).searchParams.get('state');
+  spend['M-sistema'] = '30.00';
+  rejectAssignedAccounts = true;
+  try {
+    const result = await account.get(`/auth/meta/callback?code=codigo-sistema&state=${state}`);
+    assert.equal(result.headers.get('location'), '/app?meta=error');
+    assert.equal(withTenant(account.id, () => get('meta_token')), '');
+    const entry = logs.findLast(line => line.includes(account.id) && line.includes('[conexão Meta]'));
+    assert.match(entry, /"scopes":\["ads_read"\]/);
+    assert.match(entry, /"endpoint":"\/:id\/assigned_ad_accounts","httpStatus":400,"code":100,"subcode":33,"traceId":"trace-teste"/);
+    assert.doesNotMatch(entry, /M-sistema|codigo-sistema|segredo-app/);
+  } finally {
+    rejectAssignedAccounts = false;
+  }
 });
 
 test('uma conta não alcança campanha, regra ou despesa que só existe na outra', async () => {

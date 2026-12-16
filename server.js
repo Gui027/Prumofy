@@ -488,15 +488,18 @@ async function metaOAuth(req, res, u, who) {
   if (!pending || pending.expires <= Date.now() || pending.id !== id || pending.session !== session)
     return redirect(res, '/app?meta=invalid');
   if (u.searchParams.has('error') || !u.searchParams.get('code')) return redirect(res, '/app?meta=cancelled');
+  let tokenDiagnostic;
   try {
     const code = u.searchParams.get('code');
     if (code.length > 2000) throw new UserError('Retorno inválido da Meta.');
     const exchanged = await meta.exchangeCode(code, metaRedirectUri());
+    tokenDiagnostic = exchanged.tokenDiagnostic;
     const ctx = { id, user, token, st: stateOf(id) };
     await inAccount(id, () => newMetaToken({ token: exchanged.access_token }, u.searchParams, ctx, exchanged.grantedAccountIds, exchanged.systemUserId));
     return redirect(res, '/app?meta=connected');
   } catch (e) {
-    log(id, 'conexão Meta', e);
+    const details = JSON.stringify({ token: tokenDiagnostic, graph: e.graphDiagnostic, error: e.name });
+    log(id, 'conexão Meta', new UserError(details));
     return redirect(res, '/app?meta=error');
   }
 }
