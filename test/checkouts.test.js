@@ -93,3 +93,54 @@ test('Hotmart: importa o histórico longo, com comissão real, origem e venda in
     assert.deepEqual(row('A').slice(1, 4), [10000, 9000, 0]); // sem comissão: estima e avisa
   } finally { globalThis.fetch = original; set('cakto_email', ''); }
 });
+
+test('Dólar: converte cada venda pela cotação do dia, e a digitada prevalece', async () => {
+  const dolar = await import('../lib/dolar.js'), { report } = await import('../lib/metrics.js'), { saveOrder } = await import('../lib/cakto.js');
+  const sale = (id, day) => saveOrder({ id, status: 'paid', currency: 'USD', amount: 10, product: { name: 'D' }, createdAt: day + 'T15:00:00Z', paidAt: day + 'T15:00:00Z' }, { net: 8 });
+  sale('usd-1', '2026-03-06'); sale('usd-2', '2026-03-08'); // sexta e domingo
+  const total = (a, b) => { const r = report(a, b); return [r.total.gross, r.total.net, r.quality.foreign]; };
+  const original = globalThis.fetch;
+  try {
+    assert.deepEqual(total('2026-03-06', '2026-03-08'), [0, 0, 2]);
+    globalThis.fetch = async () => new Response(JSON.stringify([{ data: '05/03/2026', valor: '5.0000' }, { data: '06/03/2026', valor: '5.5000' }]));
+    await dolar.refresh();
+    assert.deepEqual(total('2026-03-06', '2026-03-08'), [11000, 8800, 0]);
+    assert.equal(dolar.usdRate('2026-03-05'), 5); assert.equal(dolar.usdRate('2020-01-01'), 0);
+    set('usd_brl', '6'); assert.deepEqual(total('2026-03-06', '2026-03-06'), [6000, 4800, 0]);
+  } finally { globalThis.fetch = original; set('usd_brl', ''); }
+});
+
+test('Histórico longo: Cakto e Meta importam em partes, continuam de onde pararam e param se a conexão mudar', async () => {
+  const cakto = await import('../lib/cakto.js'), meta = await import('../lib/meta.js'), { addDays, today } = await import('../lib/util.js');
+  set('cakto_client_id', 'c'); set('cakto_client_secret', 's'); cakto.resetToken(); set('meta_token', 'm');
+  set('meta_accounts', JSON.stringify([{ id: 'act_5', name: 'A', currency: 'BRL' }]));
+  const old = addDays(today(), -300), original = globalThis.fetch, starts = [];
+  let alive = true, fail = false;
+  globalThis.fetch = async url => {
+    const u = new URL(url), p = u.searchParams, json = (b, status = 200) => new Response(JSON.stringify(b), { status });
+    if (u.pathname.endsWith('/token/')) return json({ access_token: 't', expires_in: 36000 });
+    if (u.pathname.endsWith('/insights')) {
+      const t = JSON.parse(p.get('time_range')); starts.push(t.until);
+      if (fail && t.since <= old && t.until >= old) return json({ error: { code: 17, message: 'limite' } }, 400);
+      return json({ data: p.get('level') === 'campaign' && t.since <= old && t.until >= old ? [{ campaign_id: '77', campaign_name: 'Antiga', spend: '12.34', date_start: old }] : [] });
+    }
+    if (fail && p.get('page') === '2') return json({}, 500);
+    const page = p.get('page'), id = 'antigo-' + page;
+    return json(p.get('currency') === 'USD' ? { results: [], next: null } : { next: page === '1' ? 'x' : null,
+      results: [{ id, status: 'paid', amount: 10, fees: 1, product: { id: 'p', name: 'P' }, createdAt: old + 'T15:00:00Z', paidAt: old + 'T15:00:00Z' }] });
+  };
+  const n = () => db.prepare("SELECT COUNT(*) n FROM orders WHERE id LIKE 'antigo-%'").get().n;
+  const spent = () => db.prepare("SELECT SUM(spend) n FROM spend WHERE account='act_5'").get().n;
+  const { get } = await import('../lib/db.js'), soon = () => Date.now() + 60000;
+  try {
+    alive = false; await cakto.history(soon(), () => alive); await meta.history(soon(), () => alive);
+    assert.deepEqual([n(), spent(), get('cakto_history'), get('meta_history')], [0, null, '', '']);
+    alive = fail = true;
+    await assert.rejects(cakto.history(soon(), () => alive)); await assert.rejects(meta.history(soon(), () => alive), /Limite/);
+    assert.equal(get('cakto_history'), 'BRL ' + old); const stop = get('meta_history'); assert.ok(stop >= old);
+    fail = false; starts.length = 0;
+    await cakto.history(soon(), () => alive); await meta.history(soon(), () => alive);
+    assert.equal(starts[0], stop); // não recomeça do início
+    assert.deepEqual([n(), spent(), get('cakto_history'), get('meta_history')], [2, 1234, 'ok', 'ok']);
+  } finally { globalThis.fetch = original; }
+});

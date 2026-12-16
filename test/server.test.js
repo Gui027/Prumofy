@@ -307,7 +307,7 @@ test('erro de uma conta não aparece nem atrasa as outras', async () => {
 
 test('mais contas lentas que vagas: todas terminam e o ciclo não repete conta em andamento', async () => {
   const us = []; for (let i = 0; i < 7; i++) us.push(await signup());
-  us.forEach((u, i) => { amount['fila' + i] = '1.00'; withTenant(u.id, () => { set('cakto_client_id', 'fila' + i); set('cakto_client_secret', 'ok'); }); });
+  us.forEach((u, i) => { amount['fila' + i] = '1.00'; withTenant(u.id, () => { set('cakto_client_id', 'fila' + i); set('cakto_client_secret', 'ok'); set('cakto_history', 'ok'); }); });
   const before = caktoCalls.length; await Promise.all([cycle(), cycle()]);
   for (const [i, u] of us.entries()) withTenant(u.id, () => { assert.ok(get('cakto_last_sync')); assert.equal(db.prepare('SELECT product_name n FROM orders').get().n, 'Produto fila' + i); });
   assert.equal(caktoCalls.slice(before).filter(x => x.startsWith('fila')).length, 14, 'duas moedas por conta, uma vez só');

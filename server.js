@@ -31,6 +31,7 @@ if (MULTI && !TEST && oldDb() && !(env.OWNER_LOGIN && env.ADMIN_PASSWORD))
 const { db, get, has, set, tx, hasTenant, withTenant, deleteTenant, adoptLegacy } = await import('./lib/db.js');
 const cakto = await import('./lib/cakto.js'), kiwify = await import('./lib/kiwify.js'), hotmart = await import('./lib/hotmart.js');
 const meta = await import('./lib/meta.js'), rules = await import('./lib/rules.js');
+const dolar = await import('./lib/dolar.js');
 const { report, previous } = await import('./lib/metrics.js');
 const { mailReady, sendReset } = await import('./lib/mail.js');
 // Contas e administração só existem no modo com login.
@@ -113,8 +114,9 @@ async function runSync(id, st, which, days) {
   finally { s.running = false; s.at = Date.now(); }
 }
 // Pede uma nova conferência completa. gen evita que uma busca já em andamento a dê por feita.
-const restart = (st, which) => { set(which + '_full_day', ''); st.last[which] = 0; st.gen[which]++; };
+const restart = (st, which) => { set(which + '_full_day', ''); set(which + '_history', ''); st.last[which] = 0; st.gen[which]++; };
 const EVERY = { cakto: 10 * MIN, kiwify: 10 * MIN, hotmart: 10 * MIN, meta: 15 * MIN };
+const HISTORY_SLICE = 1.5 * MIN;
 async function tick(id, st) {
   for (const k of ['cakto', 'kiwify', 'hotmart', 'meta']) {
     if (st[k].running || Date.now() - st.last[k] < EVERY[k]) continue;
@@ -128,7 +130,20 @@ async function tick(id, st) {
       if (k === 'meta') await rules.run();
     } catch (e) { st[k].error = explain(e).text; log(id, k, e); }
   }
+  // Histórico longo: só depois das buscas do dia e em fatias, para não atrasar vendas e gastos novos.
+  for (const k of ['cakto', 'meta']) {
+    if (st[k].running || st[k].error) continue;
+    try {
+      if (!ready[k]() || !get(k + '_last_sync') || get(k + '_history') === 'ok') continue;
+      const gen = st.gen[k];
+      st[k].running = true;
+      await connector[k].history(Date.now() + HISTORY_SLICE, () => gen === st.gen[k]);
+    } catch (e) { log(id, k + ' histórico', e); } // tenta de onde parou no próximo ciclo
+    finally { st[k].running = false; }
+  }
 }
+// Conexões cujo histórico longo ainda não terminou.
+const importing = () => DEMO ? [] : ['cakto', 'hotmart', 'meta'].filter(k => ready[k]() && (k === 'hotmart' ? !has('hotmart_history') : get(k + '_history') !== 'ok'));
 
 // Três contas por vez. Quem passa de um minuto libera a vaga e continua, para não segurar as demais; MAX_RUN limita o total.
 const SLOTS = 3, MAX_RUN = 10, queue = [];
@@ -162,14 +177,15 @@ export async function cycle() {
   const due = ids.filter(id => (!MULTI || hasTenant(id)) && ['cakto', 'kiwify', 'hotmart', 'meta'].some(k => Date.now() - stateOf(id).last[k] >= EVERY[k]));
   await Promise.all(due.sort((a, b) => age(a) - age(b)).map(id => enqueue(id)));
 }
-const runCycle = () => { cycle().catch(e => console.error('[ciclo]', e)); };
+// A cotação vem antes: gastos e vendas em dólar dependem dela.
+const runCycle = () => { dolar.refresh().then(cycle).catch(e => console.error('[ciclo]', e)); };
 
 // ---------- painel ----------
 const SITE = PUBLIC || 'https://SEU-DOMINIO';
 const config = ({ user, st }) => {
   const full = has('orders_full') ? `Sua conta atingiu o limite de ${cakto.MAX_ORDERS.toLocaleString('pt-BR')} pedidos. Vendas novas não entram no cálculo, e as regras só avisam.` : null;
   return {
-    demo: DEMO, local: LOCAL, webhook_url: SITE + '/webhooks/cakto' + (user ? '/' + user.hook : ''), public_ok: HTTPS,
+    demo: DEMO, local: LOCAL, importing: importing(), webhook_url: SITE + '/webhooks/cakto' + (user ? '/' + user.hook : ''), public_ok: HTTPS,
     webhook_urls: Object.fromEntries(['cakto', 'kiwify', 'hotmart'].map(p => [p, SITE + '/webhooks/' + p + (user ? '/' + user.hook : '')])),
     account: user ? { name: user.name, email: user.email, admin: user.admin } : null,
     script: `<script src="${SITE}/utm.js" defer></script>`,
@@ -271,7 +287,7 @@ const api = {
       usd_brl: b.usd_brl ? num(b.usd_brl, 0.01, 100, 'Cotação') : '', cakto_email: field(b.cakto_email, 'E-mail', 254) };
     const usd = get('usd_brl'), mail = get('cakto_email');
     tx(() => { for (const k in v) set(k, v[k]); });
-    if (usd !== get('usd_brl')) restart(c.st, 'meta');
+    if (usd !== get('usd_brl')) { restart(c.st, 'meta'); if (ready.meta()) enqueue(c.id, true); }
     if (mail !== get('cakto_email')) restart(c.st, 'cakto');
     return config(c);
   },
@@ -314,7 +330,7 @@ const api = {
     let found;
     try { found = await hotmart.check(); }
     catch (e) { keys.forEach((k, i) => set(k, old[i])); hotmart.resetToken(); throw e; }
-    c.st.hotmart.error = null; set('hotmart_history', ''); restart(c.st, 'hotmart'); enqueue(c.id, true);
+    c.st.hotmart.error = null; restart(c.st, 'hotmart'); enqueue(c.id, true);
     return { ...config(c), found };
   }),
   // Sem token novo, só relista as contas de anúncios com o atual.
