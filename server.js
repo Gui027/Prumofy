@@ -130,17 +130,22 @@ async function tick(id, st) {
       if (k === 'meta') await rules.run();
     } catch (e) { st[k].error = explain(e).text; log(id, k, e); }
   }
-  // Histórico longo: só depois das buscas do dia e em fatias, para não atrasar vendas e gastos novos.
-  for (const k of ['cakto', 'meta']) {
-    if (st[k].running || st[k].error) continue;
-    try {
-      if (!ready[k]() || !get(k + '_last_sync') || get(k + '_history') === 'ok') continue;
-      const gen = st.gen[k];
-      st[k].running = true;
-      await connector[k].history(Date.now() + HISTORY_SLICE, () => gen === st.gen[k]);
-    } catch (e) { log(id, k + ' histórico', e); } // tenta de onde parou no próximo ciclo
-    finally { st[k].running = false; }
-  }
+}
+// Histórico longo: em segundo plano, uma conta por vez e em fatias. Não ocupa vaga nem marca a conexão como ocupada,
+// então as buscas do dia e o botão Atualizar seguem normais. As gravações são repetíveis, e as duas buscas podem coincidir.
+let past = Promise.resolve();
+function importHistory(id, st) {
+  if (st.importing || !importing().some(k => k !== 'hotmart')) return;
+  st.importing = true;
+  past = past.then(() => states.get(id) === st && inAccount(id, async () => {
+    for (const k of ['cakto', 'meta']) {
+      try {
+        if (st[k].error || !ready[k]() || !get(k + '_last_sync') || get(k + '_history') === 'ok') continue;
+        const gen = st.gen[k];
+        await connector[k].history(Date.now() + HISTORY_SLICE, () => gen === st.gen[k] && states.get(id) === st);
+      } catch (e) { log(id, k + ' histórico', e); } // tenta de onde parou no próximo ciclo
+    }
+  })).catch(e => log(id, 'histórico', e)).finally(() => { st.importing = false; });
 }
 // Conexões cujo histórico longo ainda não terminou.
 const importing = () => DEMO ? [] : ['cakto', 'hotmart', 'meta'].filter(k => ready[k]() && (k === 'hotmart' ? !has('hotmart_history') : get(k + '_history') !== 'ok'));
@@ -156,7 +161,7 @@ function pump() {
     slots++; running++;
     const t = setTimeout(free, MIN);
     // A conta vem da fila, nunca de quem liberou a vaga.
-    inAccount(id, () => tick(id, st)).catch(e => log(id, 'ciclo', e))
+    inAccount(id, async () => { await tick(id, st); importHistory(id, st); }).catch(e => log(id, 'ciclo', e))
       .finally(() => {
         clearTimeout(t); running--; st.ticking = null;
         if (st.again && states.get(id) === st) { st.again = false; enqueue(id, true); } // conexão salva durante o ciclo: busca já, sem esperar o próximo
