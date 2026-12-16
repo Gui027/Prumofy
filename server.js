@@ -254,7 +254,8 @@ const api = {
     return {};
   },
   'POST /api/settings/calc': (b, q, c) => {
-    const v = { ad_tax_pct: num(b.ad_tax_pct, 0, 100, 'Imposto da Meta'), revenue_tax_pct: num(b.revenue_tax_pct, 0, 100, 'Imposto sobre vendas'),
+    const adTax = b.ad_tax_pct === '' ? '' : num(b.ad_tax_pct, 0, 100, 'Imposto da Meta');
+    const v = { ad_tax_pct: adTax, revenue_tax_pct: num(b.revenue_tax_pct, 0, 100, 'Imposto sobre vendas'),
       revenue_tax_base: b.revenue_tax_base === 'net' ? 'net' : 'gross', refund_cost: num(b.refund_cost, 0, 1e5, 'Custo por reembolso'),
       usd_brl: b.usd_brl ? num(b.usd_brl, 0.01, 100, 'Cotação') : '', cakto_email: field(b.cakto_email, 'E-mail', 254) };
     const usd = get('usd_brl'), mail = get('cakto_email');

@@ -128,4 +128,15 @@ test('conectar a Cakto: confere a chave na hora e mantém a antiga se a nova fal
   withTenant(owner, () => { assert.equal(get('cakto_client_id'), 'a'); assert.equal(get('cakto_client_secret'), 'ok'); });
   const ok = await save({ client_id: 'a', client_secret: 'ok' }); assert.equal((await ok.json()).found, orders.filter(o => !o.currency).length);
 });
+test('ajustes da Meta aceitam zero manual e campo vazio para voltar ao automático', async () => {
+  const headers = { 'x-prumo': '1' };
+  const login = await fetch(base + '/api/login', { method: 'POST', headers, body: LOGIN });
+  headers.cookie = login.headers.get('set-cookie').split(';')[0];
+  for (const rate of [0, '']) {
+    const body = JSON.stringify({ ad_tax_pct: rate, revenue_tax_pct: 0, refund_cost: 0 });
+    const response = await fetch(base + '/api/settings/calc', { method: 'POST', headers, body });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).calc.ad_tax_pct, String(rate));
+  }
+});
 test('o dia da venda segue o horário de Brasília', () => assert.equal(dayOf('2026-12-15T02:30:00Z'), '2026-12-14'));

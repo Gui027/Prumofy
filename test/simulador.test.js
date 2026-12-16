@@ -8,7 +8,7 @@ import { join } from 'node:path';
 for (const k of ['LOCAL', 'DEMO']) delete process.env[k];
 Object.assign(process.env, { DEFAULT_TENANT: '1', DATA_DIR: mkdtempSync(join(tmpdir(), 'prumo-sim')) });
 const { db, get, set } = await import('../lib/db.js');
-const { report } = await import('../lib/metrics.js');
+const { report, DEFAULT_META_AD_TAX_PCT } = await import('../lib/metrics.js');
 const { cents } = await import('../lib/util.js');
 await import('../public/simulador.js');
 db.exec('PRAGMA synchronous=OFF'); // banco descartável: só acelera
@@ -35,7 +35,8 @@ function igual(c, vendas) {
 }
 
 test('padrões iguais aos do painel', () => {
-  assert.equal(S.META, Number(get('ad_tax_pct')));
+  assert.equal(get('ad_tax_pct'), '');
+  assert.equal(S.META, DEFAULT_META_AD_TAX_PCT);
   assert.equal(get('revenue_tax_base'), 'gross');
 });
 
