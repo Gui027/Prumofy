@@ -447,7 +447,7 @@ const readJson = async (req, max) => {
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
 const FILES = new Set(['landing.css', 'landing.js', 'auth.css', 'auth.js', 'legal.css', 'app.css', 'app.js', 'conta.css', 'conta.js', 'admin.css', 'admin.js',
-  'simulador.css', 'simulador.js', 'utm.js', 'icon.svg', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'og.png', 'onest.woff2',
+  'simulador.css', 'simulador.js', 'utm.js', 'icon.svg', 'checkout-cakto.svg', 'checkout-kiwify.svg', 'checkout-hotmart.svg', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'og.png', 'onest.woff2',
   'robots.txt', 'sitemap.xml', 'site.webmanifest'].map(f => '/' + f));
 const AUTH = ['/entrar', '/criar-conta', '/recuperar-senha', '/redefinir-senha'];
 const LEGAL = { '/termos': 'termos.html', '/privacidade': 'privacidade.html' };
