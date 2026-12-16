@@ -197,16 +197,17 @@ const alone = fn => async (...args) => {
   try { return await fn(...args); } finally { c.st.busy = false; }
 };
 const newKey = c => { if (MULTI) take([[L.keys, c.id]], 'Muitas trocas de chave. Tente de novo em uma hora.'); };
-const newMetaToken = alone(async (b, q, c, oauthAccountIds) => {
-  const token = field(b.token, 'Token', 2000), old = saved('meta_token'), oldGrants = saved('meta_account_grants');
+const newMetaToken = alone(async (b, q, c, oauthAccountIds, oauthSystemUserId) => {
+  const token = field(b.token, 'Token', 2000), old = saved('meta_token'), oldGrants = saved('meta_account_grants'), oldSystemUser = saved('meta_system_user_id');
   const grants = Array.isArray(oauthAccountIds)
     ? [...new Set(oauthAccountIds.map(String).map(x => x.replace(/^act_/, '')).filter(x => /^\d+$/.test(x)))].slice(0, 200)
     : [];
   newKey(c);
   set('meta_token', token);
   set('meta_account_grants', JSON.stringify(grants));
+  set('meta_system_user_id', /^\d+$/.test(String(oauthSystemUserId || '')) ? oauthSystemUserId : '');
   try { const list = await meta.listAccounts(); c.st.meta.error = null; return list; }
-  catch (e) { set('meta_token', old); set('meta_account_grants', oldGrants); throw e; }
+  catch (e) { set('meta_token', old); set('meta_account_grants', oldGrants); set('meta_system_user_id', oldSystemUser); throw e; }
 });
 
 const api = {
@@ -492,7 +493,7 @@ async function metaOAuth(req, res, u, who) {
     if (code.length > 2000) throw new UserError('Retorno inválido da Meta.');
     const exchanged = await meta.exchangeCode(code, metaRedirectUri());
     const ctx = { id, user, token, st: stateOf(id) };
-    await inAccount(id, () => newMetaToken({ token: exchanged.access_token }, u.searchParams, ctx, exchanged.grantedAccountIds));
+    await inAccount(id, () => newMetaToken({ token: exchanged.access_token }, u.searchParams, ctx, exchanged.grantedAccountIds, exchanged.systemUserId));
     return redirect(res, '/app?meta=connected');
   } catch (e) {
     log(id, 'conexão Meta', e);

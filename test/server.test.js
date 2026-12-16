@@ -38,8 +38,7 @@ const [ms, mu] = await listen(async (q, r) => {
   const b = await body(q), u = new URL(q.url, 'http://x'), id = u.pathname.split('/')[2], who = (q.headers.authorization || '').slice(7);
   if (u.pathname.endsWith('/debug_token')) {
     const system = u.searchParams.get('input_token') === 'M-sistema';
-    return json(r, { data: { is_valid: true, type: system ? 'SYSTEM_USER' : 'USER',
-      ...(system && { granular_scopes: [{ scope: 'ads_read', target_ids: ['1'] }, { scope: 'ads_management', target_ids: ['1'] }] }) } });
+    return json(r, { data: { is_valid: true, type: system ? 'SYSTEM_USER' : 'USER', ...(system && { user_id: '9001' }) } });
   }
   if (u.pathname.endsWith('/oauth/access_token')) {
     if (u.searchParams.get('client_id') !== 'app-123' || u.searchParams.get('client_secret') !== 'segredo-app') return json(r, { error: { message: 'app inválido' } }, 400);
@@ -53,6 +52,7 @@ const [ms, mu] = await listen(async (q, r) => {
   if (q.method === 'POST') { metaPosts.push([who, id, new URLSearchParams(b).get('status')]); metaStatus[who] = metaPosts.at(-1)[2]; return json(r, { success: true }); }
   const st = { status: metaStatus[who] || 'ACTIVE', effective_status: metaStatus[who] || 'ACTIVE' };
   if (u.pathname.endsWith('/me/adaccounts')) return json(r, { data: [{ id: 'act_1', name: 'Anúncios ' + who, currency: 'BRL' }] });
+  if (u.pathname.endsWith('/9001/assigned_ad_accounts')) return json(r, { data: [{ id: 'act_1', name: 'Anuncios ' + who, currency: 'BRL' }] });
   if (u.pathname.endsWith('/act_1')) return json(r, { id: 'act_1', name: 'Anuncios ' + who, currency: 'BRL' });
   if (u.pathname.endsWith('/campaigns')) return json(r, { data: [{ id: CAMP, name: 'Campanha ' + who, ...st }] });
   if (u.pathname.endsWith('/insights')) {
@@ -213,7 +213,7 @@ test('login da Meta aceita diretamente token de usuário do sistema', async () =
   Object.assign(spend, { 'M-sistema': '30.00' });
   assert.equal((await C.get(`/auth/meta/callback?code=codigo-sistema&state=${state}`)).headers.get('location'), '/app?meta=connected');
   assert.equal(withTenant(C.id, () => get('meta_token')), 'M-sistema');
-  assert.equal(withTenant(C.id, () => get('meta_account_grants')), '["1"]');
+  assert.equal(withTenant(C.id, () => get('meta_system_user_id')), '9001');
   assert.equal((await C.post('/api/settings/meta')).json[0].name, 'Anuncios M-sistema');
 });
 
