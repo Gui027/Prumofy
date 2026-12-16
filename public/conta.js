@@ -1,8 +1,8 @@
 // Área da conta: aba "Minha conta" e primeira entrada. O app.js chama prumoConta() e desenha o que vier daqui.
 window.prumoConta = ({ $, S, api, esc, toast, leave }) => {
-const steps = [['Conecte a Cakto', 'Crie uma chave de API e cole no Prumofy. As vendas dos últimos 60 dias entram na primeira busca.'],
+const steps = [['Conecte um checkout', 'Escolha Cakto, Kiwify ou Hotmart. Você pode usar mais de uma plataforma ao mesmo tempo.'],
   ['Conecte a Meta', 'Cole o token de acesso e escolha as contas de anúncios.'], ['Confira as UTMs', 'São elas que ligam cada venda à sua campanha.']];
-const empty = () => `<section class="card vazio"><h2>Falta conectar a Cakto e a Meta</h2><p class="note">Com as duas conectadas, o lucro de cada campanha aparece aqui.</p>
+const empty = () => `<section class="card vazio"><h2>Falta conectar um checkout e a Meta</h2><p class="note">Com vendas e anúncios conectados, o lucro de cada campanha aparece aqui.</p>
   <ol>${steps.map(([t, d]) => `<li><h3>${t}</h3><p class="note">${d}</p></li>`).join('')}</ol><div><button class="btn pri" data-tab="conn">Abrir Conexões</button></div></section>`;
 const user = () => `<input type="text" name="username" autocomplete="username" value="${esc(S.cfg.account.email)}" readonly hidden>`;
 const err = '<p class="erro" role="alert" hidden></p>';
@@ -14,7 +14,7 @@ const view = () => { const a = S.cfg.account; return `<section class="card"><div
   ${a.admin === true ? '<section class="card item sair"><div><h2>Administração</h2><p class="note">Resultados de todas as contas do Prumofy.</p></div><a class="btn" href="/admin">Abrir administração</a></section>' : ''}
   <section class="card item sair"><div><h2>Sair</h2><p class="note">Encerra a sessão neste navegador.</p></div><button class="btn" data-sair>Sair</button></section>
   <section class="card perigo" aria-labelledby="hexcluir"><h2 id="hexcluir">Excluir conta</h2><p class="note">Apaga seu cadastro e todos os dados do painel. Não pode ser desfeito.</p>
-  <ul><li><b>O que é apagado:</b> nome, e-mail, senha e sessões; as chaves da Cakto e da Meta; vendas, gastos, despesas, regras e histórico.</li>
+  <ul><li><b>O que é apagado:</b> nome, e-mail, senha e sessões; as credenciais das conexões; vendas, gastos, despesas, regras e histórico.</li>
   <li><b>Cópias de segurança:</b> as que já existem expiram em até 14 dias.</li><li><b>O que não muda:</b> sua conta na Cakto e na Meta. Anúncios pausados continuam pausados. Apague a chave e o webhook na Cakto e revogue o token na Meta.</li></ul>
   <div><button class="btn stop" data-excluir>Excluir conta</button></div></section>`; };
 

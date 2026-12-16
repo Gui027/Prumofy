@@ -1,13 +1,13 @@
 # Prumofy
 
-Mostra o lucro e o ROI reais das suas campanhas, juntando as vendas da Cakto com os gastos da Meta, e pausa campanhas.
+Mostra o lucro e o ROI reais das suas campanhas, juntando vendas da Cakto, Kiwify e Hotmart com os gastos da Meta, e pausa campanhas.
 
 ## Testar no seu computador
 
 1. Instale o Node.js (versão LTS) em https://nodejs.org.
 2. Extraia o zip inteiro para uma pasta.
 3. No Windows, abra `Iniciar no Windows.bat`. No Mac, abra `Iniciar no Mac.command`.
-4. Em **Conexões**, siga os passos da Cakto e da Meta.
+4. Em **Conexões**, conecte ao menos um checkout (Cakto, Kiwify ou Hotmart) e a Meta.
 
 Nesse modo o painel só abre no próprio computador e não pede senha. As chaves ficam criptografadas na pasta `data`. Não envie essa pasta para ninguém.
 

@@ -2,7 +2,7 @@
   "id": "/app",
   "name": "Prumofy",
   "short_name": "Prumofy",
-  "description": "Lucro por campanha para quem vende na Cakto e anuncia na Meta.",
+  "description": "Lucro por campanha com vendas da Cakto, Kiwify e Hotmart e anúncios da Meta.",
   "lang": "pt-BR",
   "start_url": "/app",
   "scope": "/",

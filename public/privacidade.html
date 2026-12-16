@@ -84,9 +84,9 @@
 <dt>Base legal</dt><dd>Legítimo interesse (art. 7º, IX) e obrigação legal (art. 7º, II), quando houver.</dd>
 <dt>Prazo</dt><dd>Os registros passam por rotação técnica e são mantidos somente pelo tempo necessário à segurança e ao diagnóstico, em regra por até 90 dias. Um registro específico pode ser preservado por mais tempo quando necessário para cumprir obrigação legal, investigar incidente ou exercer direitos.</dd>
 </dl>
-<h3>Conexões com a Cakto e a Meta</h3>
+<h3>Conexões com checkouts e a Meta</h3>
 <dl>
-<dt>Dados</dt><dd>Identificador e segredo da chave da Cakto, segredo do webhook, token da Meta, nomes e identificadores das contas de anúncios e, se você informar, seu e-mail na Cakto.</dd>
+<dt>Dados</dt><dd>Credenciais e segredos necessários para as conexões escolhidas (Cakto, Kiwify, Hotmart e Meta), nomes e identificadores das contas de anúncios e, se você informar, seu e-mail na Cakto.</dd>
 <dt>Para quê</dt><dd>Buscar vendas e gastos, e executar as ações que você comandar ou configurar.</dd>
 <dt>Base legal</dt><dd>Execução do contrato (art. 7º, V).</dd>
 <dt>Prazo</dt><dd>Enquanto a conta existir ou até serem substituídos.</dd>
@@ -123,7 +123,7 @@
 <h3>Limites</h3>
 <p>Esse painel é somente para leitura. Ele:</p>
 <ul>
-<li>não mostra o token da Meta, as chaves da Cakto nem a sua senha;</li>
+<li>não mostra o token da Meta, os segredos dos checkouts nem a sua senha;</li>
 <li>não mostra dados de compradores nem pedidos individuais;</li>
 <li>não permite pausar, ativar ou alterar suas campanhas.</li>
 </ul>
@@ -131,7 +131,7 @@
 </section>
 <section id="compradores">
 <h2>4. Compradores e parceiros</h2>
-<p>Não guardamos nome, e-mail, CPF nem telefone dos compradores. A resposta ou o aviso enviado pela Cakto pode trazer esses dados. Nesse caso, eles passam pela memória do sistema durante a leitura e são descartados: só os campos da lista "Pedidos" são gravados.</p>
+<p>Não guardamos nome, e-mail, CPF nem telefone dos compradores. As respostas e os avisos enviados pelos checkouts podem trazer esses dados. Nesse caso, eles passam pela memória do sistema durante a leitura e são descartados: só os campos necessários para os cálculos e a atribuição dos pedidos são gravados.</p>
 <p>O mesmo vale para e-mails de coprodutores e afiliados. Eles podem ser comparados com o e-mail que você informou, para achar a sua comissão, mas não são gravados.</p>
 <p>Os códigos do pedido permitem que o vendedor localize a compra no painel da Cakto. Por isso, mesmo sem identificar ninguém diretamente, protegemos os registros de pedidos como dados pessoais.</p>
 </section>
@@ -162,7 +162,7 @@
 <li><strong>Hospedagem</strong>: Hostinger, em infraestrutura localizada em Boston, Estados Unidos, que armazena o sistema e o banco de dados.</li>
 <li><strong>Cópias de segurança</strong>: ficam em área protegida da mesma infraestrutura da Hostinger e são mantidas por até 14 dias.</li>
 <li><strong>Envio de e-mail</strong>: Resend, que recebe seu e-mail e a mensagem com o link de recuperação, quando você pede uma nova senha.</li>
-<li><strong>Cakto</strong>: recebe suas credenciais e nossos pedidos de leitura. Se você mandar criar o webhook, recebe também o endereço exclusivo da sua conta.</li>
+<li><strong>Cakto, Kiwify e Hotmart</strong>: conforme a conexão escolhida, recebem credenciais ou o endereço exclusivo do webhook e enviam os dados dos pedidos ao Prumofy.</li>
 <li><strong>Meta</strong>: recebe seu token, os pedidos de leitura e os comandos de pausa ou ativação. Não enviamos à Meta os dados dos seus pedidos.</li>
 <li><strong>Autoridades</strong>: quando houver obrigação legal ou ordem válida.</li>
 </ul>
@@ -176,7 +176,7 @@
 <section id="seguranca">
 <h2>9. Como protegemos os dados</h2>
 <ul>
-<li>O token da Meta, o segredo da Cakto e o segredo do webhook são criptografados antes de ir para o banco.</li>
+<li>O token da Meta e os segredos das conexões de checkout são criptografados antes de ir para o banco.</li>
 <li>Cada conta tem seu próprio banco de dados, separado dos demais.</li>
 <li>A senha é transformada em um código que não permite lê-la de volta.</li>
 <li>O acesso ao site usa conexão criptografada (HTTPS).</li>
@@ -190,7 +190,7 @@
 <p>Você pode excluir a conta pelo painel, confirmando a senha. O cadastro, as sessões, as chaves e o banco da sua conta são apagados do sistema em uso, e isso não pode ser desfeito.</p>
 <p><strong>As cópias de segurança feitas antes da exclusão são mantidas por até 14 dias</strong> e depois eliminadas. Nesse período, elas só servem para recuperar o sistema em caso de falha. Se uma cópia precisar ser restaurada, apagaremos novamente as contas já excluídas.</p>
 <p>Registros técnicos seguem o prazo próprio indicado na <a href="#dados">seção 2</a>. Também podemos conservar o mínimo necessário para cumprir a lei ou nos defender em processo, pelo prazo aplicável.</p>
-<p>A exclusão não apaga o que está na Cakto ou na Meta. Apague a chave e o webhook na Cakto e revogue o token na Meta.</p>
+<p>A exclusão não apaga o que está nas plataformas conectadas. Revogue as credenciais e apague os webhooks nos respectivos painéis, além de revogar o token da Meta.</p>
 </section>
 <section id="direitos">
 <h2>11. Seus direitos</h2>

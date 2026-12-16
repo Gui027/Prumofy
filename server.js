@@ -29,7 +29,8 @@ if (MULTI && !TEST && oldDb() && !(env.OWNER_LOGIN && env.ADMIN_PASSWORD))
   die(`Há um banco da versão anterior em ${resolve(OLD)}. Defina OWNER_LOGIN e ADMIN_PASSWORD no .env para entregá-lo à conta do dono. Nada foi alterado.`);
 
 const { db, get, has, set, tx, hasTenant, withTenant, deleteTenant, adoptLegacy } = await import('./lib/db.js');
-const cakto = await import('./lib/cakto.js'), meta = await import('./lib/meta.js'), rules = await import('./lib/rules.js');
+const cakto = await import('./lib/cakto.js'), kiwify = await import('./lib/kiwify.js'), hotmart = await import('./lib/hotmart.js');
+const meta = await import('./lib/meta.js'), rules = await import('./lib/rules.js');
 const { report, previous } = await import('./lib/metrics.js');
 const { mailReady, sendReset } = await import('./lib/mail.js');
 // Contas e administração só existem no modo com login.
@@ -92,34 +93,37 @@ const ipOf = req => {
 // Estado por conta, só em memória. Em LOCAL e DEMO há uma conta só, com id null.
 const states = new Map();
 const stateOf = id => {
-  if (!states.has(id)) states.set(id, { cakto: { running: false, error: null }, meta: { running: false, error: null },
-    last: { cakto: 0, meta: 0 }, gen: { cakto: 0, meta: 0 }, ticking: null, again: false, busy: false });
+  if (!states.has(id)) states.set(id, { cakto: { running: false, error: null }, kiwify: { running: false, error: null }, hotmart: { running: false, error: null }, meta: { running: false, error: null },
+    last: { cakto: 0, kiwify: 0, hotmart: 0, meta: 0 }, gen: { cakto: 0, kiwify: 0, hotmart: 0, meta: 0 }, ticking: null, again: false, busy: false });
   return states.get(id);
 };
 const inAccount = async (id, fn) => id ? await withTenant(id, fn) : await fn();
-const ready = { meta: () => has('meta_token') && meta.accounts().length, cakto: () => has('cakto_client_id') && has('cakto_client_secret') };
+const ready = { meta: () => has('meta_token') && meta.accounts().length, cakto: () => has('cakto_client_id') && has('cakto_client_secret'),
+  kiwify: () => has('kiwify_client_id') && has('kiwify_client_secret') && has('kiwify_account_id'),
+  hotmart: () => has('hotmart_client_id') && has('hotmart_client_secret') && has('hotmart_basic') };
+const connector = { meta, cakto, kiwify, hotmart };
 
 // Devolve true só se esta chamada executou a busca e ela terminou bem.
 async function runSync(id, st, which, days) {
   const s = st[which];
   if (s.running) return false;
   s.running = true;
-  try { await (which === 'meta' ? meta : cakto).sync(days, Date.now() + 20 * MIN); s.error = null; return true; }
+  try { await connector[which].sync(days, Date.now() + 20 * MIN); s.error = null; return true; }
   catch (e) { s.error = explain(e).text; log(id, which, e); return false; }
   finally { s.running = false; s.at = Date.now(); }
 }
 // Pede uma nova conferência completa. gen evita que uma busca já em andamento a dê por feita.
 const restart = (st, which) => { set(which + '_full_day', ''); st.last[which] = 0; st.gen[which]++; };
-const EVERY = { cakto: 10 * MIN, meta: 15 * MIN };
+const EVERY = { cakto: 10 * MIN, kiwify: 10 * MIN, hotmart: 10 * MIN, meta: 15 * MIN };
 async function tick(id, st) {
-  for (const k of ['cakto', 'meta']) {
+  for (const k of ['cakto', 'kiwify', 'hotmart', 'meta']) {
     if (st[k].running || Date.now() - st.last[k] < EVERY[k]) continue;
     st.last[k] = Date.now();
     try {
       if (!ready[k]()) continue;
-      // 1ª vez: 60 dias. Uma vez por dia: confere os últimos 60 da Cakto (reembolsos) e 28 da Meta.
+      // 1ª vez e uma vez por dia: busca uma janela maior para recuperar eventos perdidos e reembolsos.
       const day = today(), gen = st.gen[k], full = get(k + '_full_day') !== day;
-      if (!await runSync(id, st, k, full ? (k === 'cakto' || !get('meta_last_sync') ? 60 : 28) : 2)) continue;
+      if (!await runSync(id, st, k, full ? (k !== 'meta' || !get('meta_last_sync') ? 60 : 28) : 2)) continue;
       if (full && gen === st.gen[k]) set(k + '_full_day', day);
       if (k === 'meta') await rules.run();
     } catch (e) { st[k].error = explain(e).text; log(id, k, e); }
@@ -154,8 +158,8 @@ export async function cycle() {
   // Conta que nunca abriu o painel não tem banco, e o ciclo não cria.
   const ids = MULTI ? acc.listUsers().map(u => u.id) : [null], alive = new Set(ids);
   for (const id of states.keys()) if (!alive.has(id)) states.delete(id);
-  const age = id => Math.min(stateOf(id).last.cakto, stateOf(id).last.meta);
-  const due = ids.filter(id => (!MULTI || hasTenant(id)) && ['cakto', 'meta'].some(k => Date.now() - stateOf(id).last[k] >= EVERY[k]));
+  const age = id => Math.min(...Object.values(stateOf(id).last));
+  const due = ids.filter(id => (!MULTI || hasTenant(id)) && ['cakto', 'kiwify', 'hotmart', 'meta'].some(k => Date.now() - stateOf(id).last[k] >= EVERY[k]));
   await Promise.all(due.sort((a, b) => age(a) - age(b)).map(id => enqueue(id)));
 }
 const runCycle = () => { cycle().catch(e => console.error('[ciclo]', e)); };
@@ -166,11 +170,17 @@ const config = ({ user, st }) => {
   const full = has('orders_full') ? `Sua conta atingiu o limite de ${cakto.MAX_ORDERS.toLocaleString('pt-BR')} pedidos. Vendas novas não entram no cálculo, e as regras só avisam.` : null;
   return {
     demo: DEMO, local: LOCAL, webhook_url: SITE + '/webhooks/cakto' + (user ? '/' + user.hook : ''), public_ok: HTTPS,
+    webhook_urls: Object.fromEntries(['cakto', 'kiwify', 'hotmart'].map(p => [p, SITE + '/webhooks/' + p + (user ? '/' + user.hook : '')])),
     account: user ? { name: user.name, email: user.email, admin: user.admin } : null,
     script: `<script src="${SITE}/utm.js" defer></script>`,
     meta: { token: DEMO || has('meta_token'), oauth: META_OAUTH, accounts: meta.accounts(), last: get('meta_last_sync'), ...st.meta },
     cakto: { client_id: get('cakto_client_id'), secret: DEMO || has('cakto_client_secret'), webhook: DEMO || has('cakto_webhook_secret'),
       last: get('cakto_last_sync'), last_webhook: get('cakto_last_webhook'), ...st.cakto, error: st.cakto.error || full },
+    kiwify: { connected: DEMO || ready.kiwify() || has('kiwify_webhook_token'), api: DEMO || ready.kiwify(), client_id: get('kiwify_client_id'),
+      account_id: get('kiwify_account_id'), webhook: DEMO || has('kiwify_webhook_token'), last: get('kiwify_last_sync'),
+      last_webhook: get('kiwify_last_webhook'), ...st.kiwify },
+    hotmart: { connected: DEMO || ready.hotmart(), webhook: DEMO || has('hotmart_hottok'), last: get('hotmart_last_sync'),
+      last_webhook: get('hotmart_last_webhook'), ...st.hotmart },
     calc: Object.fromEntries(['ad_tax_pct', 'revenue_tax_pct', 'revenue_tax_base', 'refund_cost', 'usd_brl', 'cakto_email'].map(k => [k, get(k)])),
   };
 };
@@ -225,7 +235,8 @@ const api = {
   'POST /api/sync': async (_, q, c) => {
     if (DEMO) return config(c);
     if (MULTI) take([[L.sync, c.id]], 'Os dados acabaram de ser atualizados. Aguarde um minuto.');
-    await Promise.all([ready.cakto() && runSync(c.id, c.st, 'cakto', 3), ready.meta() && runSync(c.id, c.st, 'meta', 2)]);
+    await Promise.all([ready.cakto() && runSync(c.id, c.st, 'cakto', 3), ready.kiwify() && runSync(c.id, c.st, 'kiwify', 3), ready.hotmart() && runSync(c.id, c.st, 'hotmart', 3),
+      ready.meta() && runSync(c.id, c.st, 'meta', 2)]);
     return config(c);
   },
   'GET /api/expenses': () => db.prepare('SELECT * FROM expenses ORDER BY start_day DESC').all(),
@@ -281,6 +292,31 @@ const api = {
     return { ...config(c), found };
   }),
   'POST /api/settings/cakto/webhook': alone(async (_, q, c) => { newKey(c); return { products: await cakto.createWebhook(PUBLIC, c.user?.hook), ...config(c) }; }),
+  'POST /api/settings/kiwify': alone(async (b, q, c) => {
+    if ('webhook_token' in b) { newKey(c); set('kiwify_webhook_token', field(b.webhook_token, 'Token do webhook', 500)); return config(c); }
+    const next = [field(b.client_id, 'Client ID'), field(b.client_secret, 'Client Secret'), field(b.account_id, 'Account ID')];
+    if (next.some(x => !x)) throw new UserError('Preencha as três informações da Kiwify.');
+    newKey(c);
+    const keys = ['kiwify_client_id', 'kiwify_client_secret', 'kiwify_account_id'], old = keys.map(saved);
+    keys.forEach((k, i) => set(k, next[i])); kiwify.resetToken();
+    let found;
+    try { found = await kiwify.check(); if (HTTPS && !has('kiwify_webhook_token')) await kiwify.createWebhook(PUBLIC, c.user?.hook); }
+    catch (e) { keys.forEach((k, i) => set(k, old[i])); kiwify.resetToken(); throw e; }
+    c.st.kiwify.error = null; restart(c.st, 'kiwify'); enqueue(c.id, true);
+    return { ...config(c), found };
+  }),
+  'POST /api/settings/hotmart': alone(async (b, q, c) => {
+    const next = [field(b.client_id, 'Client ID'), field(b.client_secret, 'Client Secret'), field(b.basic, 'Token Basic', 2000), field(b.hottok, 'Hottok', 1000)];
+    if (next.some(x => !x)) throw new UserError('Preencha as quatro credenciais da Hotmart.');
+    newKey(c);
+    const keys = ['hotmart_client_id', 'hotmart_client_secret', 'hotmart_basic', 'hotmart_hottok'];
+    const old = keys.map(saved); keys.forEach((k, i) => set(k, next[i])); hotmart.resetToken();
+    let found;
+    try { found = await hotmart.check(); }
+    catch (e) { keys.forEach((k, i) => set(k, old[i])); hotmart.resetToken(); throw e; }
+    c.st.hotmart.error = null; restart(c.st, 'hotmart'); enqueue(c.id, true);
+    return { ...config(c), found };
+  }),
   // Sem token novo, só relista as contas de anúncios com o atual.
   'POST /api/settings/meta': (b, q, c) => b.token ? newMetaToken(b, q, c) : meta.listAccounts(),
   'POST /api/settings/meta/accounts': alone(async (b, q, c) => {
@@ -386,7 +422,7 @@ const account = !MULTI ? {} : {
     await confirming(c, () => acc.deleteUser(c.id, b.password));
     // Daqui em diante, sem await: nenhuma tarefa desta conta roda entre um passo e outro.
     try { deleteTenant(c.id); } catch (e) { log(c.id, 'exclusão: o arquivo do banco ficou no disco', e); }
-    cakto.resetToken(c.id); states.delete(c.id);
+    cakto.resetToken(c.id); kiwify.resetToken(c.id); hotmart.resetToken(c.id); states.delete(c.id);
     for (const k of ['all', 'report', 'sync', 'keys']) L[k].reset(c.id);
     try { forgetClient(c.id); } catch (e) { log(c.id, 'exclusão', e); }
     return { headers: noCookie };
@@ -512,7 +548,7 @@ async function metaOAuth(req, res, u, who) {
   }
 }
 
-async function webhook(req, res, hook) {
+async function webhook(req, res, platform, hook, query) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' }, { Allow: 'POST' });
   // Sem hook, só no modo de uma conta e nos testes.
   if (!hook && MULTI && !TEST) return send(res, 404, { error: 'Não encontrado' }, close(req));
@@ -523,7 +559,10 @@ async function webhook(req, res, hook) {
   if (user) take([[L.hook, user.id]], 'Muitos eventos em pouco tempo.');
   try {
     const raw = await readBody(req, 256 * 1024);
-    send(res, 200, { result: await inAccount(user?.id, () => cakto.handleWebhook(raw, req.headers)) });
+    const handle = platform === 'cakto' ? () => cakto.handleWebhook(raw, req.headers)
+      : platform === 'kiwify' ? () => kiwify.handleWebhook(raw, query.get('signature'))
+        : () => hotmart.handleWebhook(raw, req.headers);
+    send(res, 200, { result: await inAccount(user?.id, handle) });
   } catch (e) { if (e.status !== 413 && e.status !== 401) throw e; refuse(); }
 }
 
@@ -584,8 +623,8 @@ async function handle(req, res, who) {
   if (!URL.canParse(req.url, 'http://x')) return send(res, 400, { error: 'Endereço inválido' }, close(req));
   const u = new URL(req.url, 'http://x'), path = u.pathname;
   if (path === '/health') return send(res, 200, { ok: true });
-  const hook = /^\/webhooks\/cakto(?:\/([0-9a-f]{32}))?$/.exec(path);
-  if (hook) return await webhook(req, res, hook[1]);
+  const hook = /^\/webhooks\/(cakto|kiwify|hotmart)(?:\/([0-9a-f]{32}))?$/.exec(path);
+  if (hook) return await webhook(req, res, hook[1], hook[2], u.searchParams);
   if (path.startsWith('/webhooks/')) return send(res, 404, { error: 'Não encontrado' }, close(req));
   if (path === '/auth/meta' || path === '/auth/meta/callback') return await metaOAuth(req, res, u, who);
   if (path.startsWith('/api/')) return await apiCall(req, res, u, who);

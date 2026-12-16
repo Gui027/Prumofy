@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Lucro e ROI reais das suas campanhas: vendas da Cakto + gastos da Meta",
+  "description": "Lucro e ROI reais: vendas da Cakto, Kiwify e Hotmart + gastos da Meta",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "start": "node --max-old-space-size=256 --disable-warning=ExperimentalWarning --env-file-if-exists=.env server.js",

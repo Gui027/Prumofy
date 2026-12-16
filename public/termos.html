@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Termos de uso | Prumofy</title>
-<meta name="description" content="As regras de uso do Prumofy: conta, conexões com a Cakto e a Meta, pausa de anúncios, responsabilidades e cancelamento.">
+<meta name="description" content="As regras de uso do Prumofy: conta, conexões com checkouts e Meta, pausa de anúncios, responsabilidades e cancelamento.">
 <meta name="theme-color" content="#09070d">
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/legal.css">
@@ -37,7 +37,7 @@
 <li><a href="#quem-somos">1. Quem somos e o que você aceita</a></li>
 <li><a href="#o-que-faz">2. O que o Prumofy faz</a></li>
 <li><a href="#conta">3. Sua conta</a></li>
-<li><a href="#conexoes">4. Conexões com a Cakto e a Meta</a></li>
+<li><a href="#conexoes">4. Conexões com checkouts e a Meta</a></li>
 <li><a href="#numeros">5. Como ler os números</a></li>
 <li><a href="#pausa">6. Pausa automática de anúncios</a></li>
 <li><a href="#compradores">7. Dados dos seus compradores</a></li>
@@ -82,8 +82,8 @@
 <p>Podemos limitar ou suspender a abertura de novas contas. Isso não afeta quem já tem conta.</p>
 </section>
 <section id="conexoes">
-<h2>4. Conexões com a Cakto e a Meta</h2>
-<p>Para funcionar, o Prumofy usa chaves que você gera na Cakto e um token que você gera na Meta. Conecte apenas contas suas ou que você tenha autorização para administrar, e dê somente as permissões necessárias. Na Meta, a permissão <code>ads_read</code> serve para ver os números, e a <code>ads_management</code> é necessária para pausar e ativar.</p>
+<h2>4. Conexões com checkouts e a Meta</h2>
+<p>Para funcionar, o Prumofy usa credenciais ou webhooks configurados por você na Cakto, Kiwify ou Hotmart e um token da Meta. Conecte apenas contas suas ou que você tenha autorização para administrar, e dê somente as permissões necessárias. Na Meta, a permissão <code>ads_read</code> serve para ver os números, e a <code>ads_management</code> é necessária para pausar e ativar.</p>
 <p>O uso da Cakto e da Meta segue os contratos que você tem com elas. Elas podem mudar, limitar ou interromper suas APIs, recusar acessos ou entregar dados com atraso. Quando isso acontece, partes do Prumofy podem ficar desatualizadas ou parar. Não controlamos essas empresas, mas cabe a nós adaptar o Prumofy às mudanças com diligência e informar você sobre falhas relevantes.</p>
 <p>Você pode revogar a chave na Cakto e o token na Meta quando quiser. Sem a chave, o Prumofy deixa de consultar a Cakto. Sem o token, deixa de consultar a Meta e de pausar ou ativar anúncios. Para parar também os avisos de venda, apague o webhook na Cakto.</p>
 </section>
@@ -105,7 +105,7 @@
 <h3>Proteções contra pausas indevidas</h3>
 <p>A regra deixa de pausar e apenas avisa quando:</p>
 <ul>
-<li>a última conferência da Cakto ou da Meta tem 45 minutos ou mais;</li>
+<li>a última conferência de um checkout conectado ou da Meta tem 45 minutos ou mais;</li>
 <li>há ao menos 5 itens vendidos no período e mais de 20% deles estão sem campanha identificada;</li>
 <li>há vendas em outra moeda que não puderam ser convertidas;</li>
 <li>a conta já teve 5 pausas automáticas no dia.</li>
@@ -140,7 +140,7 @@
 <p><strong>Para acompanhar o uso do serviço, a administração do Prumofy vê, em um painel interno, o nome, o e-mail, o faturamento, o investimento, o lucro, o ROI, os produtos vendidos e as campanhas de cada conta.</strong> As contas também aparecem em um ranking interno, ordenado por ROI.</p>
 <p>Esse painel é somente para leitura. Ele:</p>
 <ul>
-<li>não mostra o token da Meta, as chaves da Cakto nem a sua senha;</li>
+<li>não mostra o token da Meta, os segredos dos checkouts nem a sua senha;</li>
 <li>não mostra dados de compradores nem pedidos individuais;</li>
 <li>não permite pausar, ativar ou alterar suas campanhas.</li>
 </ul>
@@ -153,7 +153,7 @@
 <li>acessar contas ou dados de outras pessoas sem autorização;</li>
 <li>burlar limites, testar falhas sem nossa autorização ou sobrecarregar o serviço;</li>
 <li>praticar fraude ou outra atividade ilegal;</li>
-<li>violar as regras da Cakto ou da Meta.</li>
+<li>violar as regras das plataformas conectadas.</li>
 </ul>
 <p>Se encontrar uma falha de segurança, conte para <a href="mailto:suporte@prumofy.shop">suporte@prumofy.shop</a>, sem explorá-la nem divulgar dados de terceiros.</p>
 </section>
@@ -168,14 +168,14 @@
 <section id="disponibilidade">
 <h2>11. Disponibilidade e mudanças no serviço</h2>
 <p>Trabalhamos para manter o Prumofy no ar, mas podem ocorrer manutenções, falhas e interrupções de fornecedores. Sempre que possível, avisaremos antes de paradas programadas.</p>
-<p>Podemos melhorar ou alterar funções. Se uma mudança retirar algo essencial, ou se o serviço for encerrado, avisaremos com pelo menos 30 dias de antecedência, para você obter seus dados. Esse prazo pode ser menor se a mudança for imposta por lei, por risco de segurança ou por decisão da Cakto ou da Meta. Nesses casos, avisaremos assim que possível. Valores pagos por período não usado serão devolvidos.</p>
+<p>Podemos melhorar ou alterar funções. Se uma mudança retirar algo essencial, ou se o serviço for encerrado, avisaremos com pelo menos 30 dias de antecedência, para você obter seus dados. Esse prazo pode ser menor se a mudança for imposta por lei, por risco de segurança ou por decisão de uma plataforma conectada. Nesses casos, avisaremos assim que possível. Valores pagos por período não usado serão devolvidos.</p>
 </section>
 <section id="responsabilidade">
 <h2>12. Responsabilidade</h2>
 <p>Respondemos pelos danos que causarmos por falha do serviço, na forma da lei. <strong>Nada nestes termos exclui ou reduz direitos garantidos pelo Código de Defesa do Consumidor, pela LGPD ou por outras leis.</strong></p>
 <p>Nos limites da lei, não respondemos por danos causados exclusivamente por:</p>
 <ul>
-<li>ato da Cakto, da Meta ou de outro terceiro, sem falha nossa;</li>
+<li>ato de uma plataforma conectada ou de outro terceiro, sem falha nossa;</li>
 <li>informação incorreta que você forneceu ou regra executada como você configurou;</li>
 <li>uso da sua conta por outra pessoa, quando não houver falha de segurança nossa.</li>
 </ul>
